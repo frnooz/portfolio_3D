@@ -72,14 +72,20 @@ export class Cozy {
   constructor(layout: Layout, private readonly physics: Physics) {
     const { minX, maxX, minZ, maxZ } = layout.room;
 
-    this.livingRoom(minX);
-    this.musicExtras(minX);
+    // mur gauche, du fond vers l'entrée
     this.backLeft(minX, minZ);
-    this.desk(maxX);
-    this.chill(maxX);
+    this.readingCorner(minX);
+    this.livingRoom(minX);
+    this.catWall(minX);
+    this.records(minX);
+    this.musicExtras(minX);
+    this.entry(minX, maxZ);
+    // mur droit, du fond vers l'entrée
     this.window(maxX);
+    this.desk(maxX);
+    this.tvCorner(maxX);
     this.kitchen(maxX);
-    this.plants(minX, maxX, maxZ);
+    this.plants(minX, maxX, minZ, maxZ);
 
     // fusion par matériau
     for (const [mat, geos] of this.parts) {
@@ -242,8 +248,8 @@ export class Cozy {
 
   // ── salon : canapé, tapis, table basse, lampadaire, posters ─────────────
   private livingRoom(minX: number) {
-    const z = -4.6;
-    const L = 2.7;
+    const z = -4.7;
+    const L = 2.6;
     const sx = minX + 0.55;
     // canapé dos au mur, face à la salle
     this.box(this.M.sofa, 0.95, 0.42, L, sx, 0.21, z);
@@ -256,21 +262,27 @@ export class Cozy {
     this.box(this.M.rust, 0.7, 0.03, 0.6, sx + 0.08, 0.58, z + 0.25);
     this.physics.add(boxFromCenter(sx, z, 1.1, L));
 
-    this.rug(minX + 2.9, z, 3.6, 3.2);
-    this.pool(minX + 2.4, z, 5.2, '#ffb45c', 0.2);
+    this.rug(minX + 1.75, z, 2.5, 3.0);
+    this.pool(minX + 1.6, z, 4.0, '#ffb45c', 0.22);
 
     // table basse : plateau bois, livres, mug, petite plante
-    const tx = minX + 2.55;
-    this.box(this.M.wood, 0.7, 0.05, 1.2, tx, 0.42, z);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(this.M.woodDark, 0.05, 0.4, 0.05, tx + a * 0.3, 0.2, z + b * 0.55);
+    const tx = minX + 1.75;
+    this.box(this.M.wood, 0.55, 0.05, 1.1, tx, 0.42, z);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(this.M.woodDark, 0.05, 0.4, 0.05, tx + a * 0.22, 0.2, z + b * 0.5);
+    // télécommande, magazine, bougie
+    this.box(this.M.black, 0.05, 0.02, 0.15, tx + 0.12, 0.455, z - 0.05, 0.3);
+    this.box(this.M.sofa, 0.2, 0.01, 0.26, tx - 0.05, 0.45, z - 0.25, -0.2);
+    this.cyl(this.M.cream, 0.04, 0.04, 0.08, tx - 0.12, 0.48, z + 0.42, 10);
     this.box(this.M.rust, 0.22, 0.04, 0.3, tx - 0.1, 0.465, z + 0.25, 0.2);
     this.box(this.M.cream, 0.2, 0.035, 0.28, tx - 0.1, 0.5, z + 0.25, 0.1);
     this.cyl(this.M.mustard, 0.045, 0.04, 0.1, tx + 0.15, 0.5, z - 0.3, 10);
-    this.physics.add(boxFromCenter(tx, z, 0.8, 1.3));
+    this.physics.add(boxFromCenter(tx, z, 0.6, 1.2));
+    // pile de livres au pied du canapé
+    for (let k = 0; k < 4; k++) this.box([this.M.rust, this.M.cream, this.M.sofa, this.M.mustard][k], 0.26, 0.05, 0.2, minX + 1.15, 0.025 + k * 0.05, z + 1.45, k * 0.25);
 
     // lampadaire en arc, abat-jour lumineux
-    const lx = minX + 0.6;
-    const lz = z - 2.0;
+    const lx = minX + 0.45;
+    const lz = z - 1.75;
     this.cyl(this.M.black, 0.18, 0.2, 0.04, lx, 0.02, lz, 14);
     this.cyl(this.M.black, 0.015, 0.015, 1.7, lx, 0.87, lz, 6);
     this.add(this.M.shade, new THREE.CylinderGeometry(0.16, 0.28, 0.3, 14, 1, true).translate(lx, 1.8, lz));
@@ -348,11 +360,127 @@ export class Cozy {
     });
   }
 
+  // ── coin lecture : fauteuil, guéridon, galerie de cadres ────────────────
+  private readingCorner(minX: number) {
+    const z = -8.6;
+    const x = minX + 0.6;
+    // fauteuil tourné vers la salle
+    this.box(this.M.rust, 0.78, 0.38, 0.84, x, 0.19, z);
+    this.box(this.M.rust, 0.22, 0.6, 0.84, minX + 0.27, 0.6, z);
+    for (const s of [-1, 1]) this.box(this.M.rust, 0.78, 0.52, 0.16, x, 0.26, z + s * 0.38);
+    this.box(this.M.rust, 0.56, 0.12, 0.56, x + 0.06, 0.44, z);
+    this.box(this.M.mustard, 0.1, 0.3, 0.32, minX + 0.42, 0.7, z, 0);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) this.cyl(this.M.woodDark, 0.02, 0.02, 0.1, x + a * 0.32, 0.0, z + b * 0.34, 5);
+    this.physics.add(boxFromCenter(x, z, 0.85, 0.9));
+    // guéridon : lampe, mug, livre ouvert
+    const gx = minX + 0.45;
+    const gz = z + 0.95;
+    this.cyl(this.M.wood, 0.24, 0.24, 0.04, gx, 0.6, gz, 16);
+    this.cyl(this.M.woodDark, 0.03, 0.03, 0.58, gx, 0.29, gz, 6);
+    this.cyl(this.M.woodDark, 0.16, 0.18, 0.03, gx, 0.015, gz, 12);
+    this.cyl(this.M.cream, 0.06, 0.08, 0.16, gx, 0.7, gz - 0.06, 10);
+    this.add(this.M.shade, new THREE.CylinderGeometry(0.1, 0.15, 0.16, 12, 1, true).translate(gx, 0.88, gz - 0.06));
+    this.cyl(this.M.cream, 0.04, 0.035, 0.08, gx + 0.1, 0.66, gz + 0.1, 10);
+    this.pool(gx + 0.4, gz, 2.2, '#ffb45c', 0.3);
+    this.physics.add(boxFromCenter(gx, gz, 0.5, 0.5));
+    // galerie de cadres au-dessus : une seule texture, cadres fusionnés
+    const frames: [number, number, number, number][] = [
+      // y, z, h, w
+      [2.15, z - 0.55, 0.5, 0.4],
+      [2.25, z, 0.7, 0.5],
+      [2.05, z + 0.55, 0.4, 0.4],
+      [1.6, z - 0.3, 0.3, 0.42],
+      [1.65, z + 0.42, 0.34, 0.3],
+    ];
+    const draws: ((g: CanvasRenderingContext2D) => void)[] = [
+      (g) => { g.fillStyle = '#e8dcc4'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#56735f'; g.beginPath(); g.arc(64, 70, 34, 0, Math.PI * 2); g.fill(); },
+      (g) => { g.fillStyle = '#1d2b3a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#ffcf7a'; for (let i = 0; i < 24; i++) g.fillRect((i * 53) % 128, (i * 29) % 90, 2, 2); g.fillStyle = '#e8dcc4'; g.beginPath(); g.moveTo(0, 128); g.lineTo(40, 80); g.lineTo(70, 100); g.lineTo(110, 60); g.lineTo(128, 80); g.lineTo(128, 128); g.fill(); },
+      (g) => { g.fillStyle = '#d39a2c'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#1c1c1e'; g.font = `800 34px ${FONT_DISPLAY}`; g.fillText('7A', 30, 78); },
+      (g) => { g.fillStyle = '#b0533a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#f3e6c8'; g.fillRect(20, 54, 88, 20); },
+      (g) => { g.fillStyle = '#c9b79a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#8b5a36'; g.beginPath(); g.ellipse(64, 80, 34, 24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(64, 50, 20, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c8e86a'; g.fillRect(54, 46, 6, 6); g.fillRect(68, 46, 6, 6); },
+    ];
+    frames.forEach(([y, fz, h, w], k) => {
+      this.box(this.M.woodDark, 0.03, h + 0.06, w + 0.06, minX + 0.015, y, fz);
+      this.textured(w, h, canvasTex(128, 128, draws[k]), minX + 0.035, y, fz, Math.PI / 2);
+    });
+  }
+
+  // ── mur du chat : petites étagères en escalier au-dessus de l'arbre ────
+  private catWall(minX: number) {
+    const z = -1.4;
+    const steps: [number, number][] = [[1.55, z + 0.75], [1.95, z + 0.2], [2.35, z - 0.45]];
+    for (const [y, sz] of steps) {
+      this.box(this.M.wood, 0.3, 0.05, 0.42, minX + 0.15, y, sz);
+      this.box(this.M.cream, 0.26, 0.02, 0.38, minX + 0.15, y + 0.035, sz);
+    }
+    // panier de jouets et griffoir au sol
+    this.cyl(this.M.woodDark, 0.18, 0.15, 0.18, minX + 0.4, 0.09, z + 1.1, 12);
+    this.add(this.M.rust, new THREE.SphereGeometry(0.05, 8, 6).translate(minX + 0.36, 0.2, z + 1.08));
+    this.add(this.M.mustard, new THREE.SphereGeometry(0.045, 8, 6).translate(minX + 0.46, 0.2, z + 1.15));
+    this.physics.add(boxFromCenter(minX + 0.4, z + 1.1, 0.4, 0.4));
+  }
+
+  // ── meuble vinyles : platine, enceintes, bac de disques ─────────────────
+  private records(minX: number) {
+    const z = 1.6;
+    const x = minX + 0.27;
+    this.box(this.M.wood, 0.46, 0.55, 1.7, x, 0.275, z);
+    for (let k = 0; k < 4; k++) this.box(this.M.woodDark, 0.01, 0.2, 0.36, x + 0.235, 0.32, z - 0.6 + k * 0.4);
+    // vinyles rangés dans le meuble (on voit les tranches)
+    for (let k = 0; k < 18; k++) this.box(k % 3 ? this.M.black : this.M.rust, 0.3, 0.3, 0.012, x, 0.2, z - 0.8 + k * 0.05);
+    // platine
+    this.box(this.M.black, 0.36, 0.06, 0.46, x, 0.58, z - 0.25);
+    this.cyl(this.M.black, 0.15, 0.15, 0.015, x, 0.62, z - 0.27, 20);
+    this.cyl(this.M.rust, 0.05, 0.05, 0.017, x, 0.622, z - 0.27, 12);
+    this.add(this.M.cream, new THREE.BoxGeometry(0.01, 0.01, 0.22).rotateY(0.4).translate(x + 0.1, 0.64, z - 0.15));
+    // enceintes
+    for (const dz of [0.45, 0.8]) {
+      this.box(this.M.woodDark, 0.24, 0.36, 0.22, x, 0.73, z + dz - 0.1);
+      this.cyl(this.M.black, 0.06, 0.06, 0.01, x + 0.125, 0.72, z + dz - 0.1, 12);
+    }
+    this.physics.add(boxFromCenter(x, z, 0.55, 1.75));
+    // bac à disques au sol
+    this.box(this.M.wood, 0.36, 0.3, 0.42, minX + 0.85, 0.15, z + 1.2);
+    for (let k = 0; k < 6; k++) this.box(k % 2 ? this.M.mustard : this.M.black, 0.3, 0.3, 0.012, minX + 0.85, 0.32, z + 1.06 + k * 0.05);
+    this.physics.add(boxFromCenter(minX + 0.85, z + 1.2, 0.45, 0.5));
+    // trois pochettes encadrées
+    const covers: ((g: CanvasRenderingContext2D) => void)[] = [
+      (g) => { g.fillStyle = '#121212'; g.fillRect(0, 0, 128, 128); g.strokeStyle = '#25b9a8'; g.lineWidth = 4; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(64, 64, 12 + i * 10, 0, Math.PI * 2); g.stroke(); } },
+      (g) => { g.fillStyle = '#d39a2c'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#1c1c1e'; g.beginPath(); g.moveTo(64, 20); g.lineTo(108, 100); g.lineTo(20, 100); g.fill(); },
+      (g) => { g.fillStyle = '#b0533a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#f3e6c8'; g.font = `800 26px ${FONT_DISPLAY}`; g.fillText('FUZZ', 22, 72); },
+    ];
+    covers.forEach((d, k) => {
+      const cz = z - 0.55 + k * 0.55;
+      this.box(this.M.woodDark, 0.03, 0.44, 0.44, minX + 0.015, 1.65, cz);
+      this.textured(0.38, 0.38, canvasTex(128, 128, d), minX + 0.035, 1.65, cz, Math.PI / 2);
+    });
+  }
+
+  // ── entrée côté gauche : porte-manteau, paillasson, chaussures ──────────
+  private entry(minX: number, maxZ: number) {
+    const x = minX + 0.35;
+    const z = maxZ - 1.35;
+    this.cyl(this.M.woodDark, 0.2, 0.22, 0.04, x, 0.02, z, 12);
+    this.cyl(this.M.woodDark, 0.025, 0.025, 1.75, x, 0.9, z, 6);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      this.add(this.M.woodDark, new THREE.CylinderGeometry(0.012, 0.012, 0.18, 4).rotateZ(0.9).rotateY(a).translate(x + Math.cos(a) * 0.06, 1.7, z + Math.sin(a) * 0.06));
+    }
+    // veste et écharpe
+    this.add(this.M.sofa, new THREE.BoxGeometry(0.1, 0.7, 0.4).translate(x + 0.12, 1.3, z));
+    this.add(this.M.mustard, new THREE.BoxGeometry(0.06, 0.6, 0.1).translate(x + 0.04, 1.35, z - 0.18));
+    this.physics.add(boxFromCenter(x, z, 0.45, 0.45));
+    // chaussons + baskets
+    for (const [dx, dz, m] of [[0.6, 0.1, this.M.cream], [0.6, 0.28, this.M.cream], [0.95, 0.05, this.M.black], [0.95, 0.25, this.M.black]] as const) {
+      this.box(m, 0.28, 0.08, 0.11, x + dx, 0.04, z + dz);
+    }
+  }
+
   // ── fond gauche : bibliothèque à côté de la raviole ─────────────────────
   private backLeft(minX: number, minZ: number) {
-    const x = minX + 4.1;
+    const x = minX + 3.15;
     const z = minZ + 0.25;
-    const W = 1.6;
+    const W = 1.4;
     const H = 2.2;
     this.box(this.M.wood, W, 0.04, 0.32, x, H, z);
     for (const s of [-1, 1]) this.box(this.M.wood, 0.04, H, 0.32, x + (s * W) / 2, H / 2, z);
@@ -413,6 +541,11 @@ export class Cozy {
     this.cyl(this.M.black, 0.025, 0.025, 0.42, x - 0.75, 0.22, z + 0.1, 6);
     this.cyl(this.M.black, 0.24, 0.24, 0.03, x - 0.75, 0.02, z + 0.1, 10);
     this.physics.add(boxFromCenter(x - 0.3, z, 1.5, 2.0));
+    // cartons « câbles » et sac à dos
+    this.box(this.M.cream, 0.45, 0.32, 0.4, maxX - 0.35, 0.16, z - 1.35);
+    this.box(this.M.cream, 0.36, 0.26, 0.34, maxX - 0.38, 0.45, z - 1.32, 0.2);
+    this.add(this.M.sofa, new THREE.BoxGeometry(0.2, 0.42, 0.32).rotateZ(-0.15).translate(maxX - 1.05, 0.21, z - 0.95));
+    this.physics.add(boxFromCenter(maxX - 0.35, z - 1.35, 0.5, 0.45));
     // poster au-dessus du bureau
     this.poster(maxX - 0.02, 2.15, z + 0.1, -Math.PI / 2, (g) => {
       g.fillStyle = '#e8dcc4';
@@ -426,26 +559,96 @@ export class Cozy {
     });
   }
 
-  // ── côté droit : pouf, tapis rond, étagère ──────────────────────────────
-  private chill(maxX: number) {
-    this.rug(maxX - 2.8, 0.6, 3.0, 3.0, true);
-    this.pool(maxX - 2.8, 0.6, 4.2, '#ffb45c', 0.16);
-    // pouf
-    const bean = new THREE.SphereGeometry(0.5, 14, 10).scale(1, 0.62, 1);
+  // ── côté droit : coin TV, console, pouf, étagère à vinyles ─────────────
+  private tvCorner(maxX: number) {
+    const z = 0.4;
+    // meuble TV bas
+    this.box(this.M.wood, 0.45, 0.42, 1.9, maxX - 0.25, 0.21, z);
+    for (let k = 0; k < 3; k++) this.box(this.M.woodDark, 0.01, 0.3, 0.58, maxX - 0.475, 0.21, z - 0.62 + k * 0.62);
+    // télé + écran : un jeu de plateforme… avec un chat
+    this.box(this.M.black, 0.06, 0.72, 1.25, maxX - 0.2, 0.84, z);
+    const tv = canvasTex(320, 180, (g) => {
+      const sky = g.createLinearGradient(0, 0, 0, 180);
+      sky.addColorStop(0, '#5b7fd6');
+      sky.addColorStop(1, '#a8c6ff');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, 320, 180);
+      g.fillStyle = '#3f8f45';
+      g.fillRect(0, 140, 320, 40);
+      g.fillStyle = '#7a4b2c';
+      g.fillRect(0, 150, 320, 30);
+      g.fillStyle = '#c98a3a';
+      for (const [x, y, w] of [[60, 104, 60], [170, 80, 48], [250, 110, 50]]) g.fillRect(x, y, w, 12);
+      g.fillStyle = '#ffd23f';
+      for (const x of [76, 92, 186, 266]) g.fillRect(x, x > 150 ? 62 : 86, 8, 8);
+      // le chat héros
+      g.fillStyle = '#8b5a36';
+      g.fillRect(120, 118, 26, 22);
+      g.fillRect(122, 112, 6, 6);
+      g.fillRect(138, 112, 6, 6);
+      g.fillStyle = '#c8e86a';
+      g.fillRect(126, 124, 4, 4);
+      g.fillRect(136, 124, 4, 4);
+      g.fillStyle = '#ffffff';
+      g.font = `700 16px ${FONT_MONO}`;
+      g.fillText('GRIS POIL BROS.   ×3', 12, 22);
+    });
+    this.textured(1.15, 0.64, tv, maxX - 0.235, 0.84, z, -Math.PI / 2, false);
+    const tvGlow = this.glowPlane(2.4, 2.2, '#8fb4ff', 0.12);
+    tvGlow.rotation.x = -Math.PI / 2;
+    tvGlow.position.set(maxX - 1.1, 0.016, z);
+    this.group.add(tvGlow);
+    // console, manette au sol
+    this.box(this.M.cream, 0.28, 0.06, 0.34, maxX - 0.27, 0.45, z - 0.7);
+    this.box(this.M.black, 0.12, 0.04, 0.18, maxX - 1.3, 0.02, z - 0.2, 0.5);
+    this.physics.add(boxFromCenter(maxX - 0.25, z, 0.5, 1.95));
+    // tapis rond + pouf face à la télé
+    this.rug(maxX - 1.5, z, 2.3, 2.3, true);
+    const bean = new THREE.SphereGeometry(0.46, 14, 10).scale(1, 0.62, 1);
     const pos = bean.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0) pos.setY(i, pos.getY(i) * 0.35);
     bean.computeVertexNormals();
-    this.add(this.M.mustard, bean.translate(maxX - 2.6, 0.3, 1.0));
-    this.physics.add(boxFromCenter(maxX - 2.6, 1.0, 0.9, 0.9));
-    // étagère murale : plantes + vinyles
-    const x = maxX - 0.2;
-    for (const y of [1.3, 1.85]) this.box(this.M.wood, 0.28, 0.04, 1.6, x, y, 2.6);
-    for (let k = 0; k < 5; k++) this.box(k % 2 ? this.M.rust : this.M.black, 0.26, 0.26, 0.012, x, 1.46, 2.0 + k * 0.03);
-    this.cyl(this.M.pot, 0.08, 0.06, 0.14, x, 1.94, 2.2, 8);
-    for (let i = 0; i < 5; i++) {
-      this.add(this.M.leaf, new THREE.ConeGeometry(0.04, 0.3, 4).rotateZ(Math.PI - 0.4).rotateY(i * 1.3).translate(x, 1.86, 2.2));
+    this.add(this.M.mustard, bean.translate(maxX - 1.75, 0.28, z + 0.35));
+    this.physics.add(boxFromCenter(maxX - 1.75, z + 0.35, 0.8, 0.8));
+    // étagère murale : vinyles, plante retombante, bougie
+    const x = maxX - 0.15;
+    for (const y of [1.55, 2.05]) this.box(this.M.wood, 0.26, 0.04, 1.5, x, y, z + 1.85);
+    for (let k = 0; k < 6; k++) this.box(k % 2 ? this.M.rust : this.M.black, 0.24, 0.24, 0.012, x, 1.69, z + 1.3 + k * 0.03);
+    this.cyl(this.M.pot, 0.08, 0.06, 0.14, x, 2.14, z + 1.5, 8);
+    for (let i = 0; i < 7; i++) {
+      this.add(this.M.leaf, new THREE.ConeGeometry(0.035, 0.4, 4).rotateZ(Math.PI - 0.25).rotateY(i * 0.9).translate(x - 0.05, 1.95, z + 1.5));
     }
-    this.cyl(this.M.cream, 0.06, 0.06, 0.2, x, 1.97, 3.1, 8);
+    this.cyl(this.M.cream, 0.05, 0.05, 0.16, x, 2.15, z + 2.3, 8);
+    this.cyl(this.M.mustard, 0.05, 0.05, 0.12, x, 1.63, z + 2.35, 8);
+    // horloge murale
+    const clock = canvasTex(128, 128, (g) => {
+      g.fillStyle = '#e8dcc4';
+      g.beginPath();
+      g.arc(64, 64, 62, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#2a2a2a';
+      g.lineWidth = 6;
+      g.stroke();
+      g.lineWidth = 4;
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(64 + Math.cos(a) * 46, 64 + Math.sin(a) * 46);
+        g.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54);
+        g.stroke();
+      }
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(64, 64);
+      g.lineTo(64, 28);
+      g.moveTo(64, 64);
+      g.lineTo(92, 74);
+      g.stroke();
+    });
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), new THREE.MeshStandardMaterial({ map: clock, roughness: 0.6 }));
+    face.rotation.y = -Math.PI / 2;
+    face.position.set(maxX - 0.02, 2.45, z - 0.6);
+    this.group.add(face);
   }
 
   // ── côté droit, près de l'entrée : coin café ────────────────────────────
@@ -526,6 +729,14 @@ export class Cozy {
     this.box(this.M.wood, 0.3, 0.05, 2.5, maxX - 0.14, 1.17, z);
     this.cyl(this.M.pot, 0.09, 0.07, 0.16, maxX - 0.15, 1.27, z - 0.7, 8);
     for (let i = 0; i < 6; i++) this.add(this.M.leaf2, new THREE.ConeGeometry(0.04, 0.28, 4).rotateZ(0.3).rotateY(i).translate(maxX - 0.15, 1.45, z - 0.7));
+    // banquette de fenêtre : coussins, plaid, livre
+    this.box(this.M.wood, 0.55, 0.45, 2.3, maxX - 0.3, 0.225, z);
+    this.box(this.M.cream, 0.5, 0.1, 2.2, maxX - 0.31, 0.5, z);
+    this.add(this.M.rust, new THREE.BoxGeometry(0.12, 0.32, 0.36).rotateZ(0.3).translate(maxX - 0.15, 0.7, z - 0.7));
+    this.add(this.M.sofa, new THREE.BoxGeometry(0.12, 0.3, 0.34).rotateZ(0.3).translate(maxX - 0.15, 0.7, z + 0.75));
+    this.box(this.M.mustard, 0.45, 0.03, 0.6, maxX - 0.35, 0.565, z + 0.1);
+    this.box(this.M.rust, 0.16, 0.03, 0.22, maxX - 0.42, 0.59, z - 0.2, 0.3);
+    this.physics.add(boxFromCenter(maxX - 0.3, z, 0.65, 2.35));
     const moon = this.glowPlane(3.0, 2.4, '#9fc0ff', 0.12);
     moon.rotation.y = -Math.PI / 2;
     moon.position.set(maxX - 0.03, 2.0, z);
@@ -533,13 +744,14 @@ export class Cozy {
   }
 
   // ── plantes : coins, entrée, bords de l'appart ──────────────────────────
-  private plants(minX: number, maxX: number, maxZ: number) {
-    this.plant(minX + 0.5, -7.6, 1.2, 1);
-    this.plant(minX + 0.45, maxZ - 0.6, 1.0, 2);
-    this.plant(maxX - 0.5, maxZ - 0.6, 1.3, 3);
-    this.plant(maxX - 0.5, 3.1, 0.9, 4);
-    this.plant(maxX - 0.55, -6.4, 1.1, 5);
-    this.plant(minX + 5.3, -11.7, 0.9, 6);
+  private plants(minX: number, maxX: number, minZ: number, maxZ: number) {
+    this.plant(minX + 0.45, minZ + 0.5, 1.1, 6);
+    this.plant(minX + 0.45, -6.85, 1.2, 1);
+    this.plant(minX + 0.45, 3.35, 0.9, 7);
+    this.plant(minX + 0.45, maxZ - 0.45, 1.0, 2);
+    this.plant(maxX - 0.5, maxZ - 0.45, 1.3, 3);
+    this.plant(maxX - 0.5, -6.3, 1.1, 5);
+    this.plant(maxX - 0.45, -1.15, 0.8, 4);
   }
 
   update(dt: number) {
