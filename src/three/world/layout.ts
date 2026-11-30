@@ -1,5 +1,6 @@
 import { projects } from '../../data/projects';
 import { skillDomains } from '../../data/skills';
+import { persoItems, type PersoId, type PersoItem } from '../../data/perso';
 import type { Project, ProjectStatus, SkillDomain, SkillLevel } from '../../data/types';
 import { hashString, rng } from '../core/math';
 
@@ -59,7 +60,7 @@ export interface RackSpec {
   units: Unit[];
 }
 
-export type ItemKind = 'project' | 'skill' | 'about' | 'cv';
+export type ItemKind = 'project' | 'skill' | 'about' | 'cv' | 'fun';
 
 export interface Item {
   id: string;
@@ -76,6 +77,21 @@ export interface Item {
   rackIndex?: number;
   project?: Project;
   domain?: SkillDomain;
+  /** Objet du coin perso (décor le long des murs). */
+  perso?: PersoItem;
+  /** Hauteur de l'étiquette flottante (par défaut : au-dessus d'une baie). */
+  labelY?: number;
+}
+
+/** Largeur ajoutée de chaque côté pour le coin perso, le long des murs. */
+export const PERSO_MARGIN = 3;
+
+/** Emplacement des décors perso, en fonction de la salle (calculé dans buildLayout). */
+export interface PersoSpot {
+  id: PersoId;
+  /** Centre de l'objet. */
+  x: number;
+  z: number;
 }
 
 export interface Layout {
@@ -85,6 +101,7 @@ export interface Layout {
   /** Colonnes de brassage entre les baies projet. */
   managers: { x: number; z: number }[];
   rowHalf: number;
+  perso: Record<PersoId, PersoSpot>;
 }
 
 const STATUS_COLOR: Record<string, string> = {
@@ -223,12 +240,42 @@ export function buildLayout(): Layout {
     x: LEGACY.x, z: LEGACY.z + LEGACY.d / 2 + 1.0, fx: LEGACY.x, fz: LEGACY.z,
   });
 
-  const halfW = Math.max(10.5, rowHalf + 3.4);
+  const halfW = Math.max(10.5, rowHalf + 3.4) + PERSO_MARGIN;
+  const room = { minX: -halfW, maxX: halfW, minZ: -13.6, maxZ: 8.6 };
+
+  // ── coin perso, le long des murs ──────────────────────────
+  // la baie de décor la plus à l'ouest de l'allée A sert de lit à Gris Poil
+  const catRack = racks
+    .filter((r) => r.kind === 'filler' && Math.abs(r.z - PROJECT_ROW_Z) < 0.01)
+    .reduce((a, b) => (b.x < a.x ? b : a));
+  const perso: Record<PersoId, PersoSpot> = {
+    'saint-jean': { id: 'saint-jean', x: -rowHalf - 2.7, z: room.minZ + 1.9 },
+    // contre le mur du fond, face à la caméra : on voit tout le pan
+    escalade: { id: 'escalade', x: rowHalf + 3.6, z: room.minZ + 0.35 },
+    guitare: { id: 'guitare', x: room.minX + 1.0, z: 5.0 },
+    chat: { id: 'chat', x: catRack.x, z: catRack.z },
+  };
+  const anchor: Record<PersoId, { x: number; z: number; labelY: number }> = {
+    'saint-jean': { x: perso['saint-jean'].x, z: perso['saint-jean'].z + 1.6, labelY: 2.9 },
+    escalade: { x: perso.escalade.x, z: perso.escalade.z + 2.9, labelY: 4.3 },
+    guitare: { x: room.minX + 2.6, z: perso.guitare.z, labelY: 2.0 },
+    chat: { x: catRack.x, z: PROJECT_ROW_Z + RACK.d / 2 + 1.05, labelY: RACK.h + 0.9 },
+  };
+  for (const p of persoItems) {
+    const a = anchor[p.id];
+    const s = perso[p.id];
+    items.push({
+      id: `perso-${p.id}`, kind: 'fun', code: 'PERSO', label: p.label,
+      x: a.x, z: a.z, fx: s.x, fz: s.z, perso: p, labelY: a.labelY,
+    });
+  }
+
   return {
-    room: { minX: -halfW, maxX: halfW, minZ: -13.6, maxZ: 8.6 },
+    room,
     racks,
     items,
     managers,
     rowHalf,
+    perso,
   };
 }
