@@ -187,7 +187,7 @@ export class Cozy {
     return m;
   }
 
-  private rug(x: number, z: number, w: number, d: number, round = false) {
+  private rug(x: number, z: number, w: number, d: number) {
     const tex = canvasTex(256, 256, (g) => {
       g.fillStyle = '#d9c7a3';
       g.fillRect(0, 0, 256, 256);
@@ -211,7 +211,51 @@ export class Cozy {
       g.fillStyle = 'rgba(0,0,0,0.06)';
       for (let y = 0; y < 256; y += 3) g.fillRect(0, y, 256, 1);
     });
-    const geo = round ? new THREE.CircleGeometry(w / 2, 40) : new THREE.PlaneGeometry(w, d);
+    this.floorPiece(x, z, w, d, tex);
+  }
+
+  /** Tapis à carreaux façon plaid : bandes croisées translucides, liseré et franges. */
+  private plaidRug(x: number, z: number, w: number, d: number, base: string, bands: [string, string, string]) {
+    const tex = canvasTex(256, 256, (g) => {
+      g.fillStyle = base;
+      g.fillRect(0, 0, 256, 256);
+      const stripe = (pos: number, size: number, color: string, alpha: number) => {
+        g.globalAlpha = alpha;
+        g.fillStyle = color;
+        g.fillRect(pos, 0, size, 256);
+        g.fillRect(0, pos, 256, size);
+      };
+      // motif de 64 px répété : large bande, bande moyenne, filet clair
+      for (let o = 0; o < 256; o += 64) {
+        stripe(o + 4, 22, bands[0], 0.55);
+        stripe(o + 34, 10, bands[1], 0.6);
+        stripe(o + 50, 3, bands[2], 0.85);
+      }
+      g.globalAlpha = 1;
+      // trame tissée
+      g.fillStyle = 'rgba(0,0,0,0.07)';
+      for (let i = 0; i < 256; i += 2) {
+        g.fillRect(i, 0, 1, 256);
+        g.fillRect(0, i + 1, 256, 1);
+      }
+      // ourlet + franges sur les petits côtés
+      g.strokeStyle = 'rgba(0,0,0,0.25)';
+      g.lineWidth = 6;
+      g.strokeRect(3, 3, 250, 250);
+    });
+    this.floorPiece(x, z, w, d, tex);
+    // franges
+    const fringe = new THREE.MeshStandardMaterial({ color: bands[2], roughness: 1 });
+    for (const s of [-1, 1]) {
+      const n = Math.round(w / 0.05);
+      for (let k = 0; k < n; k++) {
+        this.add(fringe, new THREE.BoxGeometry(0.012, 0.006, 0.09).translate(x - w / 2 + (k + 0.5) * (w / n), 0.012, z + s * (d / 2 + 0.04)));
+      }
+    }
+  }
+
+  private floorPiece(x: number, z: number, w: number, d: number, tex: THREE.Texture) {
+    const geo = new THREE.PlaneGeometry(w, d);
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }));
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, 0.012, z);
@@ -340,7 +384,7 @@ export class Cozy {
 
   // ── coin musique : un petit tapis rond et un poster ─────────────────────
   private musicExtras(minX: number) {
-    this.rug(minX + 1.3, 5.1, 2.2, 2.2, true);
+    this.plaidRug(minX + 1.15, 5.1, 1.7, 2.4, '#2f5e57', ['#173a35', '#c9a227', '#e8dcc4']);
     this.poster(minX + 0.02, 2.2, 6.6, Math.PI / 2, (g) => {
       g.fillStyle = '#121212';
       g.fillRect(0, 0, 256, 360);
@@ -603,7 +647,7 @@ export class Cozy {
     this.box(this.M.black, 0.12, 0.04, 0.18, maxX - 1.0, 0.02, z - 0.25, 0.5);
     this.physics.add(boxFromCenter(maxX - 0.25, z, 0.5, 1.95));
     // tapis rond + pouf face à la télé
-    this.rug(maxX - 1.3, z, 2.0, 2.0, true);
+    this.plaidRug(maxX - 1.25, z + 0.15, 1.6, 2.3, '#9c3b2b', ['#4a1a14', '#1d2b3a', '#e7c66f']);
     const bean = new THREE.SphereGeometry(0.46, 14, 10).scale(1, 0.62, 1);
     const pos = bean.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0) pos.setY(i, pos.getY(i) * 0.35);
