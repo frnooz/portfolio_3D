@@ -262,11 +262,11 @@ export class Cozy {
     this.box(this.M.rust, 0.7, 0.03, 0.6, sx + 0.08, 0.58, z + 0.25);
     this.physics.add(boxFromCenter(sx, z, 1.1, L));
 
-    this.rug(minX + 1.75, z, 2.5, 3.0);
-    this.pool(minX + 1.6, z, 4.0, '#ffb45c', 0.22);
+    this.rug(minX + 1.4, z, 1.9, 2.9);
+    this.pool(minX + 1.3, z, 3.4, '#ffb45c', 0.22);
 
     // table basse : plateau bois, livres, mug, petite plante
-    const tx = minX + 1.75;
+    const tx = minX + 1.5;
     this.box(this.M.wood, 0.55, 0.05, 1.1, tx, 0.42, z);
     for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(this.M.woodDark, 0.05, 0.4, 0.05, tx + a * 0.22, 0.2, z + b * 0.5);
     // télécommande, magazine, bougie
@@ -278,7 +278,7 @@ export class Cozy {
     this.cyl(this.M.mustard, 0.045, 0.04, 0.1, tx + 0.15, 0.5, z - 0.3, 10);
     this.physics.add(boxFromCenter(tx, z, 0.6, 1.2));
     // pile de livres au pied du canapé
-    for (let k = 0; k < 4; k++) this.box([this.M.rust, this.M.cream, this.M.sofa, this.M.mustard][k], 0.26, 0.05, 0.2, minX + 1.15, 0.025 + k * 0.05, z + 1.45, k * 0.25);
+    for (let k = 0; k < 4; k++) this.box([this.M.rust, this.M.cream, this.M.sofa, this.M.mustard][k], 0.26, 0.05, 0.2, minX + 0.6, 0.025 + k * 0.05, z + 1.5, k * 0.25);
 
     // lampadaire en arc, abat-jour lumineux
     const lx = minX + 0.45;
@@ -340,7 +340,7 @@ export class Cozy {
 
   // ── coin musique : un petit tapis rond et un poster ─────────────────────
   private musicExtras(minX: number) {
-    this.rug(minX + 1.6, 5.1, 2.6, 2.6, true);
+    this.rug(minX + 1.3, 5.1, 2.2, 2.2, true);
     this.poster(minX + 0.02, 2.2, 6.6, Math.PI / 2, (g) => {
       g.fillStyle = '#121212';
       g.fillRect(0, 0, 256, 360);
@@ -600,16 +600,16 @@ export class Cozy {
     this.group.add(tvGlow);
     // console, manette au sol
     this.box(this.M.cream, 0.28, 0.06, 0.34, maxX - 0.27, 0.45, z - 0.7);
-    this.box(this.M.black, 0.12, 0.04, 0.18, maxX - 1.3, 0.02, z - 0.2, 0.5);
+    this.box(this.M.black, 0.12, 0.04, 0.18, maxX - 1.0, 0.02, z - 0.25, 0.5);
     this.physics.add(boxFromCenter(maxX - 0.25, z, 0.5, 1.95));
     // tapis rond + pouf face à la télé
-    this.rug(maxX - 1.5, z, 2.3, 2.3, true);
+    this.rug(maxX - 1.3, z, 2.0, 2.0, true);
     const bean = new THREE.SphereGeometry(0.46, 14, 10).scale(1, 0.62, 1);
     const pos = bean.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0) pos.setY(i, pos.getY(i) * 0.35);
     bean.computeVertexNormals();
-    this.add(this.M.mustard, bean.translate(maxX - 1.75, 0.28, z + 0.35));
-    this.physics.add(boxFromCenter(maxX - 1.75, z + 0.35, 0.8, 0.8));
+    this.add(this.M.mustard, bean.translate(maxX - 1.45, 0.28, z + 0.35));
+    this.physics.add(boxFromCenter(maxX - 1.45, z + 0.35, 0.8, 0.8));
     // étagère murale : vinyles, plante retombante, bougie
     const x = maxX - 0.15;
     for (const y of [1.55, 2.05]) this.box(this.M.wood, 0.26, 0.04, 1.5, x, y, z + 1.85);

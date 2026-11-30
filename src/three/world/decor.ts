@@ -149,7 +149,7 @@ export class Decor {
     const cracFront = new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.6, metalness: 0.2 });
     // contre le mur du fond, de part et d'autre du serveur legacy (les côtés sont « l'appart »)
     for (const side of [-1, 1]) {
-      const x = side * 3.7;
+      const x = side * 3.3;
       const z = room.minZ + 0.5;
       cracBodies.push(new THREE.BoxGeometry(2.0, 2.1, 0.9).translate(x, 1.05, z));
       cracFronts.push(new THREE.PlaneGeometry(1.9, 2.0).translate(x, 1.05, z + 0.452));
