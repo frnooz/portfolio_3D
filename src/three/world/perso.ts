@@ -106,12 +106,11 @@ export class Perso {
       176,
     );
     const paint = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 0.55),
+      new THREE.PlaneGeometry(2.9, 0.5),
       new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     );
     paint.rotation.x = -Math.PI / 2;
-    const g = layout.perso.guitare;
-    paint.position.set(g.x + 2.6, 0.006, g.z + 2.0);
+    paint.position.set(layout.room.minX + 1.75, 0.006, layout.room.maxZ - 0.5);
     paint.renderOrder = 1;
     this.group.add(paint);
   }

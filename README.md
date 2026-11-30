@@ -162,14 +162,16 @@ Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#
 
 ### L'appart (coin perso)
 
-Au centre, le datacenter. Sur les côtés, « l'appart » : la salle est plus large de 3 m de chaque
-côté, avec du parquet, des murs chauds (enduit et soubassement bois) et une guirlande lumineuse.
-Les climatiseurs ont été déplacés contre le mur du fond.
+Au centre, le datacenter. Sur les côtés, « l'appart » : une bande de 3,4 m le long de chaque mur,
+avec parquet, murs chauds (enduit, soubassement bois) et guirlande lumineuse. Les climatiseurs sont
+contre le mur du fond.
 
-- **Gauche** : salon (canapé, tapis, table basse, lampadaire, posters), Gris Poil sur son arbre
-  à chat, coin musique, raviole Saint Jean et bibliothèque au fond.
-- **Droite** : mur de bloc au fond, fenêtre sur la nuit, bureau avec homelab, coin détente (pouf),
-  coin café (machine, frigo, bocaux).
+- **Mur gauche** (du fond vers l'entrée) : raviole Saint Jean et bibliothèque, coin lecture
+  (fauteuil, guéridon, galerie de cadres), salon (canapé, table basse, lampadaire, posters),
+  Gris Poil sur son arbre à chat avec ses étagères murales, meuble vinyles (platine, enceintes,
+  pochettes encadrées), coin musique, porte-manteau et chaussures à l'entrée.
+- **Mur droit** : mur de bloc au fond, banquette sous la fenêtre, bureau avec homelab et cartons
+  de câbles, coin TV (console, pouf, étagère, horloge), coin café (machine, frigo, bocaux).
 - Des plantes un peu partout.
 
 Quatre objets réagissent quand le robot s'en approche (textes dans `src/data/perso.ts`) :
