@@ -147,19 +147,13 @@ export class Decor {
     grilleTex.colorSpace = THREE.SRGBColorSpace;
     const cracSide = new THREE.MeshStandardMaterial({ color: '#b9bec3', roughness: 0.6, metalness: 0.2 });
     const cracFront = new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.6, metalness: 0.2 });
-    const cracZs = [-4.6, 1.6];
+    // contre le mur du fond, de part et d'autre du serveur legacy (les côtés sont « l'appart »)
     for (const side of [-1, 1]) {
-      for (const z of cracZs) {
-        const x = side < 0 ? room.minX + 0.5 : room.maxX - 0.5;
-        cracBodies.push(new THREE.BoxGeometry(0.9, 2.1, 2.0).translate(x, 1.05, z));
-        // la façade (grille + écran) regarde l'intérieur de la salle
-        cracFronts.push(
-          new THREE.PlaneGeometry(1.9, 2.0)
-            .rotateY(side < 0 ? Math.PI / 2 : -Math.PI / 2)
-            .translate(x - side * 0.452, 1.05, z),
-        );
-        physics.add(boxFromCenter(x, z, 0.95, 2.05));
-      }
+      const x = side * 3.7;
+      const z = room.minZ + 0.5;
+      cracBodies.push(new THREE.BoxGeometry(2.0, 2.1, 0.9).translate(x, 1.05, z));
+      cracFronts.push(new THREE.PlaneGeometry(1.9, 2.0).translate(x, 1.05, z + 0.452));
+      physics.add(boxFromCenter(x, z, 2.05, 0.95));
     }
 
     this.group.add(

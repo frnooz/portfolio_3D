@@ -160,20 +160,29 @@ Tout est en CSS, plus un `IntersectionObserver` ; aucune librairie. Avec `prefer
 Approche une baie : elle s'ouvre, ses serveurs glissent hors des rails et le panneau apparaît.
 Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#ubertaxi`)… et une commande à ne pas taper.
 
-### Coin perso
+### L'appart (coin perso)
 
-La salle est plus large de 3 m de chaque côté : le long des murs, des décors « hors serveur ».
-Quand le robot s'en approche, un panneau s'ouvre (textes dans `src/data/perso.ts`), et chacun réagit :
+Au centre, le datacenter. Sur les côtés, « l'appart » : la salle est plus large de 3 m de chaque
+côté, avec du parquet, des murs chauds (enduit et soubassement bois) et une guirlande lumineuse.
+Les climatiseurs ont été déplacés contre le mur du fond.
 
-| Objet | Où | Réaction |
-| --- | --- | --- |
-| Raviole géante (Saint Jean, l'alternance) | fond de salle, à gauche | tourne sur son socle, fume plus fort |
-| Pan d'escalade en dévers, bloc violet 6C–7A | fond de salle, à droite | les prises violettes s'allument, le robot tente un saut |
-| Strat vert turquoise, ampli, pedalboard | mur gauche, près de l'entrée | le voyant de l'ampli s'emballe ; avec le son, un accord saturé (synthétisé) |
-| Gris Poil, le chat | sur le toit d'une baie de l'allée chaude | ouvre les yeux, miaule ; un ping (Espace) le réveille |
+- **Gauche** : salon (canapé, tapis, table basse, lampadaire, posters), Gris Poil sur son arbre
+  à chat, coin musique, raviole Saint Jean et bibliothèque au fond.
+- **Droite** : mur de bloc au fond, fenêtre sur la nuit, bureau avec homelab, coin détente (pouf),
+  coin café (machine, frigo, bocaux).
+- Des plantes un peu partout.
 
-Un compteur « Coin perso 0/4 » apparaît au premier objet trouvé, à côté de l'inventaire.
-Tout est généré en code (aucun modèle à télécharger), avec de faux éclairages additifs.
+Quatre objets réagissent quand le robot s'en approche (textes dans `src/data/perso.ts`) :
+
+| Objet | Réaction |
+| --- | --- |
+| Raviole géante (Saint Jean, l'alternance) | tourne sur son socle, fume plus fort |
+| Pan d'escalade, bloc violet 6C–7A | les prises violettes s'allument, le robot tente un saut |
+| Strat vert turquoise, ampli, pedalboard | le voyant de l'ampli s'emballe ; avec le son, un accord saturé (synthétisé) |
+| Gris Poil, sur son arbre à chat | ouvre les yeux et miaule ; un ping (Espace) le réveille |
+
+Un compteur « Coin perso 0/4 » apparaît au premier objet trouvé. Tout le mobilier est généré en
+code et fusionné par matériau (une quinzaine de draw calls), sans aucun modèle à télécharger.
 
 ## Sous le capot (3D)
 
