@@ -101,6 +101,8 @@ export interface Layout {
   /** Colonnes de brassage entre les baies projet. */
   managers: { x: number; z: number }[];
   rowHalf: number;
+  /** |x| au-delà duquel commence « l'appart » (côtés cosy). */
+  cozy: number;
   perso: Record<PersoId, PersoSpot>;
 }
 
@@ -244,22 +246,19 @@ export function buildLayout(): Layout {
   const room = { minX: -halfW, maxX: halfW, minZ: -13.6, maxZ: 8.6 };
 
   // ── coin perso, le long des murs ──────────────────────────
-  // la baie de décor la plus à l'ouest de l'allée A sert de lit à Gris Poil
-  const catRack = racks
-    .filter((r) => r.kind === 'filler' && Math.abs(r.z - PROJECT_ROW_Z) < 0.01)
-    .reduce((a, b) => (b.x < a.x ? b : a));
   const perso: Record<PersoId, PersoSpot> = {
-    'saint-jean': { id: 'saint-jean', x: -rowHalf - 2.7, z: room.minZ + 1.9 },
+    'saint-jean': { id: 'saint-jean', x: room.minX + 1.9, z: room.minZ + 1.9 },
     // contre le mur du fond, face à la caméra : on voit tout le pan
-    escalade: { id: 'escalade', x: rowHalf + 3.6, z: room.minZ + 0.35 },
+    escalade: { id: 'escalade', x: room.maxX - 3.1, z: room.minZ + 0.35 },
     guitare: { id: 'guitare', x: room.minX + 1.0, z: 5.0 },
-    chat: { id: 'chat', x: catRack.x, z: catRack.z },
+    // l'arbre à chat, à côté du canapé
+    chat: { id: 'chat', x: room.minX + 2.1, z: -1.5 },
   };
   const anchor: Record<PersoId, { x: number; z: number; labelY: number }> = {
     'saint-jean': { x: perso['saint-jean'].x, z: perso['saint-jean'].z + 1.6, labelY: 2.9 },
     escalade: { x: perso.escalade.x, z: perso.escalade.z + 2.9, labelY: 4.3 },
     guitare: { x: room.minX + 2.6, z: perso.guitare.z, labelY: 2.0 },
-    chat: { x: catRack.x, z: PROJECT_ROW_Z + RACK.d / 2 + 1.05, labelY: RACK.h + 0.9 },
+    chat: { x: perso.chat.x + 1.5, z: perso.chat.z, labelY: 2.05 },
   };
   for (const p of persoItems) {
     const a = anchor[p.id];
@@ -276,6 +275,7 @@ export function buildLayout(): Layout {
     items,
     managers,
     rowHalf,
+    cozy: rowHalf + 1.5,
     perso,
   };
 }

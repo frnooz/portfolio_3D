@@ -10,6 +10,8 @@ export interface FloorUniforms {
   uPingAmt: { value: number };
   uCold: { value: THREE.Vector4[] };
   uHot: { value: THREE.Vector4 };
+  /** |x| au-delà duquel on est dans « l'appart » (parquet, murs chauds). */
+  uCozy: { value: number };
   uLightZ: { value: THREE.Vector3 };
   uLightX: { value: THREE.Vector2 }; // x0, demi-largeur
   uActivePool: { value: THREE.Vector3 }; // x, z, intensité
@@ -43,6 +45,7 @@ function floorMaterial(shared: SharedUniforms, fu: FloorUniforms): THREE.MeshSta
         uniform float uPingAmt;
         uniform vec4 uCold[2];
         uniform vec4 uHot;
+        uniform float uCozy;
         uniform vec3 uLightZ;
         uniform vec2 uLightX;
         uniform vec3 uActivePool;
@@ -67,7 +70,21 @@ function floorMaterial(shared: SharedUniforms, fu: FloorUniforms): THREE.MeshSta
         float holes = perfTile * (1.0 - smoothstep(0.18, 0.26, length(hp))) * step(max(g.x, g.y), 0.44);
         diffuseColor.rgb += var;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.03, 0.035), seam * 0.85);
-        diffuseColor.rgb *= 1.0 - holes * 0.55;`,
+        diffuseColor.rgb *= 1.0 - holes * 0.55;
+        // côtés « appart » : parquet chaud en lames décalées
+        float cozy = smoothstep(uCozy - 0.04, uCozy + 0.04, abs(fp.x));
+        {
+          float lane = floor(fp.x / 0.19);
+          float pz = (fp.y + fract(lane * 0.37) * 1.4) / 1.4;
+          float plank = floor(pz);
+          vec2 f = vec2(fract(fp.x / 0.19), fract(pz));
+          float h = fh(vec2(lane, plank));
+          vec3 wood = mix(vec3(0.27, 0.16, 0.09), vec3(0.4, 0.25, 0.14), h);
+          wood *= 0.9 + 0.1 * sin(fp.y * 31.0 + h * 20.0 + fp.x * 2.0);
+          float gap = clamp(step(f.x, 0.035) + step(f.y, 0.008), 0.0, 1.0);
+          wood *= 1.0 - gap * 0.5;
+          diffuseColor.rgb = mix(diffuseColor.rgb, wood, cozy);
+        }`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -94,7 +111,7 @@ function floorMaterial(shared: SharedUniforms, fu: FloorUniforms): THREE.MeshSta
           // halo du robot
           float dr = distance(fp, uRobot);
           totalEmissiveRadiance += vec3(0.25, 0.75, 0.95) * exp(-dr * dr * 2.6) * 0.22;
-          totalEmissiveRadiance += vec3(0.25, 0.75, 0.95) * seam * exp(-dr * 1.3) * 0.35;
+          totalEmissiveRadiance += vec3(0.25, 0.75, 0.95) * seam * exp(-dr * 1.3) * 0.35 * (1.0 - cozy);
           // ping : anneau qui balaie la salle et révèle le quadrillage
           float dp = distance(fp, uPing.xy);
           float ring = exp(-pow((dp - uPing.z) * 3.0, 2.0)) * uPingAmt;
@@ -107,14 +124,15 @@ function floorMaterial(shared: SharedUniforms, fu: FloorUniforms): THREE.MeshSta
 }
 
 /** Béton sombre avec joints de banches et bande de sécurité au pied. */
-function wallMaterial(): THREE.MeshStandardMaterial {
+function wallMaterial(cozy: number, halfW: number): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ color: '#101418', roughness: 0.9, metalness: 0.05 });
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uCozyWall = { value: new THREE.Vector2(cozy, halfW) };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vWPos2;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWPos2 = (modelMatrix * vec4(position, 1.0)).xyz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos2;`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWPos2;\nuniform vec2 uCozyWall;`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -125,11 +143,23 @@ function wallMaterial(): THREE.MeshStandardMaterial {
           // bande jaune/noire au pied du mur
           float band = step(vWPos2.y, 0.32) * step(0.12, vWPos2.y);
           float stripes = step(0.5, fract((u + vWPos2.y) * 2.2));
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.03), vec3(0.55, 0.38, 0.05), stripes), band * 0.9);
+          vec3 concrete = mix(diffuseColor.rgb, mix(vec3(0.03), vec3(0.55, 0.38, 0.05), stripes), band * 0.9);
+          // côtés « appart » : enduit chaud, soubassement en bois, baguette
+          float cozy = step(uCozyWall.x, abs(vWPos2.x));
+          float sideWall = step(uCozyWall.y - 0.2, abs(vWPos2.x));
+          float uu = mix(vWPos2.x, vWPos2.z, sideWall);
+          vec3 plaster = vec3(0.21, 0.15, 0.12) * (0.95 + 0.05 * sin(uu * 1.7 + vWPos2.y * 0.9));
+          float wains = step(vWPos2.y, 1.05);
+          vec3 woodW = mix(vec3(0.24, 0.15, 0.09), vec3(0.3, 0.19, 0.11), step(0.5, fract(uu / 0.32)));
+          woodW *= 1.0 - step(0.94, fract(uu / 0.32)) * 0.4;
+          float trim = step(1.02, vWPos2.y) * step(vWPos2.y, 1.1);
+          vec3 warm = mix(plaster, woodW, wains);
+          warm = mix(warm, vec3(0.36, 0.24, 0.14), trim);
+          diffuseColor.rgb = mix(concrete, warm, cozy);
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'wall-v1';
+  mat.customProgramCacheKey = () => 'wall-v2';
   return mat;
 }
 
@@ -156,6 +186,7 @@ export class Room {
         ],
       },
       uHot: { value: new THREE.Vector4(-layout.rowHalf - 1, layout.rowHalf + 1, minZ + 0.3, -7.9) },
+      uCozy: { value: layout.cozy },
       uLightZ: { value: new THREE.Vector3(...lightRows(layout).map((r) => r.z)) },
       uLightX: { value: new THREE.Vector2(-layout.rowHalf + 1.1, layout.rowHalf - 0.4) },
       uActivePool: { value: new THREE.Vector3(0, 0, 0) },
@@ -174,7 +205,7 @@ export class Room {
     plenum.position.set(cx, -0.8, cz);
     this.group.add(plenum);
 
-    const wallMat = wallMaterial();
+    const wallMat = wallMaterial(layout.cozy, maxX);
     const H = 4.0;
     const T = 0.35;
     const walls: [number, number, number, number, number][] = [

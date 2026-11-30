@@ -8,6 +8,7 @@ import { Decor } from './world/decor';
 import { Noc } from './world/noc';
 import { Legacy } from './world/legacy';
 import { Perso } from './world/perso';
+import { Cozy } from './world/cozy';
 import { Atmosphere } from './world/atmosphere';
 import { Cables } from './world/cables';
 import { Post, type QualityLevel } from './systems/post';
@@ -35,6 +36,7 @@ export class Experience {
   readonly noc = new Noc();
   readonly legacy = new Legacy();
   readonly perso: Perso;
+  readonly cozy: Cozy;
   readonly robot = new Robot();
   readonly rig: CameraRig;
   readonly physics: Physics;
@@ -104,11 +106,12 @@ export class Experience {
     this.racks = new Racks(this.layout.racks, this.uniforms);
     const decor = new Decor(this.layout, this.uniforms, this.physics);
     this.perso = new Perso(this.layout, this.physics);
+    this.cozy = new Cozy(this.layout, this.physics);
     this.atmosphere = new Atmosphere(this.layout, this.uniforms);
     this.cables = new Cables(this.layout, this.uniforms, this.room.floorUniforms);
     this.scene.add(
       this.room.group, this.cables.mesh, this.racks.group, decor.group, this.noc.group,
-      this.legacy.group, this.perso.group, this.robot.group, this.atmosphere.group,
+      this.legacy.group, this.perso.group, this.cozy.group, this.robot.group, this.atmosphere.group,
     );
     this.nav = new NavGrid(this.physics, this.robot.radius);
 
@@ -617,6 +620,7 @@ export class Experience {
     this.noc.update(dt, t, this.active?.kind === 'about');
     this.legacy.update(dt, t, this.active?.kind === 'cv');
     this.perso.update(dt, this.active?.perso?.id ?? null);
+    this.cozy.update(dt);
     (this.dots.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(t * 6) * 0.3;
 
     this.rig.update(dt, this.robot.position, this.robot.velocity, this.active ? this.focus : null, this.panel.isOpen, this.compact);

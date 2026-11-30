@@ -67,7 +67,7 @@ export const persoItems: PersoItem[] = [
     status: 'En veille',
     tagline: 'Mon chat. Marron, malgré son nom.',
     body: [
-      'Il a trouvé l’endroit le plus chaud de la salle : le toit d’une baie, côté allée chaude.',
+      'Son arbre à chat est pile dans le flux d’air chaud des baies. Il a tout compris.',
       'Il ne fait pas partie de l’infra, mais il supervise.',
       'Appuie sur Espace pour lui envoyer un ping. Il déteste ça.',
     ],
