@@ -162,7 +162,7 @@ Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#
 
 ### L'appart (coin perso)
 
-Au centre, le datacenter. Sur les côtés, « l'appart » : une bande de 3,4 m le long de chaque mur,
+Au centre, le datacenter. Sur les côtés, « l'appart » : une bande de 2,4 m le long de chaque mur,
 avec parquet, murs chauds (enduit, soubassement bois) et guirlande lumineuse. Les climatiseurs sont
 contre le mur du fond.
 

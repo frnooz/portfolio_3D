@@ -84,9 +84,9 @@ export interface Item {
 }
 
 /** Largeur de « l'appart » de chaque côté (bande cosy le long des murs). */
-export const COZY_STRIP = 3.4;
+export const COZY_STRIP = 2.4;
 /** Couloir entre les baies et le début de l'appart. */
-const COZY_GAP = 1.35;
+const COZY_GAP = 1.1;
 
 /** Emplacement des décors perso, en fonction de la salle (calculé dans buildLayout). */
 export interface PersoSpot {
@@ -252,7 +252,7 @@ export function buildLayout(): Layout {
   const perso: Record<PersoId, PersoSpot> = {
     'saint-jean': { id: 'saint-jean', x: room.minX + 1.5, z: room.minZ + 1.7 },
     // contre le mur du fond, face à la caméra : on voit tout le pan
-    escalade: { id: 'escalade', x: room.maxX - 3.1, z: room.minZ + 0.35 },
+    escalade: { id: 'escalade', x: room.maxX - 2.7, z: room.minZ + 0.35 },
     guitare: { id: 'guitare', x: room.minX + 1.0, z: 5.0 },
     // l'arbre à chat, à côté du canapé
     chat: { id: 'chat', x: room.minX + 0.6, z: -1.4 },
@@ -260,7 +260,7 @@ export function buildLayout(): Layout {
   const anchor: Record<PersoId, { x: number; z: number; labelY: number }> = {
     'saint-jean': { x: perso['saint-jean'].x, z: perso['saint-jean'].z + 1.6, labelY: 2.9 },
     escalade: { x: perso.escalade.x, z: perso.escalade.z + 2.9, labelY: 4.3 },
-    guitare: { x: room.minX + 2.6, z: perso.guitare.z, labelY: 2.0 },
+    guitare: { x: room.minX + 2.55, z: perso.guitare.z, labelY: 2.0 },
     chat: { x: perso.chat.x + 1.5, z: perso.chat.z, labelY: 2.05 },
   };
   for (const p of persoItems) {

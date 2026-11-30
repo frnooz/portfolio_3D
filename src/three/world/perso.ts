@@ -232,7 +232,7 @@ export class Perso {
   // ── escalade : pan de bloc en dévers, contre le mur du fond ────────────
   private buildClimbing(layout: Layout, physics: Physics): THREE.MeshStandardMaterial {
     const { x, z } = layout.perso.escalade;
-    const W = 5.4;
+    const W = 4.6;
     const H = 3.7;
     const root = new THREE.Group();
     root.position.set(x, 0, z);
