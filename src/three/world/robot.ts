@@ -79,6 +79,7 @@ export class Robot {
   private blinking = 0;
   private t = 0;
   private spin = 0;
+  private hopT = 0;
   /** Où regardent les yeux (-1..1). */
   lookX = 0;
   /** 0..1 : bras-sonde déployé vers une baie. */
@@ -274,6 +275,11 @@ export class Robot {
   }
 
   /** Petite pirouette de joie. */
+  /** Petit saut sur place (devant le mur d'escalade). */
+  hop() {
+    if (this.hopT <= 0) this.hopT = 0.62;
+  }
+
   celebrate() {
     this.spin = Math.PI * 2;
     this.setMood('love', 2.5);
@@ -330,7 +336,12 @@ export class Robot {
     this.rig.rotation.z = damp(this.rig.rotation.z, clamp(-aR * 0.03, -0.25, 0.25), 10, dt);
 
     const bob = Math.sin(this.t * 3.1) * 0.03 + Math.sin(this.t * 7.3) * 0.006 * (speed / 4);
-    this.rig.position.y = 0.05 + bob;
+    let hop = 0;
+    if (this.hopT > 0) {
+      this.hopT = Math.max(0, this.hopT - dt);
+      hop = Math.sin((1 - this.hopT / 0.62) * Math.PI) * 0.55;
+    }
+    this.rig.position.y = 0.05 + bob + hop;
     this.shadow.scale.setScalar(1 - bob * 2.5);
     (this.shadow.material as THREE.MeshBasicMaterial).opacity = 0.75 - bob * 4;
 

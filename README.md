@@ -55,6 +55,7 @@ Tout le contenu vit dans `src/data/` — **ni la page 2D ni la scène 3D ne se t
 | `src/data/projects.ts` | Une entrée = une carte projet (2D) et une baie dans la salle (3D). |
 | `src/data/skills.ts` | Un domaine = une colonne (2D) / une baie (3D) ; une compétence = une ligne avec son niveau. |
 | `src/data/profile.ts` | Hero, À propos, contact, CV. |
+| `src/data/perso.ts` | Le coin perso de la salle 3D : textes des panneaux (Saint Jean, escalade, guitare, Gris Poil). |
 
 ```ts
 // src/data/projects.ts
@@ -158,6 +159,21 @@ Tout est en CSS, plus un `IntersectionObserver` ; aucune librairie. Avec `prefer
 
 Approche une baie : elle s'ouvre, ses serveurs glissent hors des rails et le panneau apparaît.
 Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#ubertaxi`)… et une commande à ne pas taper.
+
+### Coin perso
+
+La salle est plus large de 3 m de chaque côté : le long des murs, des décors « hors serveur ».
+Quand le robot s'en approche, un panneau s'ouvre (textes dans `src/data/perso.ts`), et chacun réagit :
+
+| Objet | Où | Réaction |
+| --- | --- | --- |
+| Raviole géante (Saint Jean, l'alternance) | fond de salle, à gauche | tourne sur son socle, fume plus fort |
+| Pan d'escalade en dévers, bloc violet 6C–7A | fond de salle, à droite | les prises violettes s'allument, le robot tente un saut |
+| Strat vert turquoise, ampli, pedalboard | mur gauche, près de l'entrée | le voyant de l'ampli s'emballe ; avec le son, un accord saturé (synthétisé) |
+| Gris Poil, le chat | sur le toit d'une baie de l'allée chaude | ouvre les yeux, miaule ; un ping (Espace) le réveille |
+
+Un compteur « Coin perso 0/4 » apparaît au premier objet trouvé, à côté de l'inventaire.
+Tout est généré en code (aucun modèle à télécharger), avec de faux éclairages additifs.
 
 ## Sous le capot (3D)
 

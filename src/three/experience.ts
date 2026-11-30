@@ -7,6 +7,7 @@ import { Room } from './world/room';
 import { Decor } from './world/decor';
 import { Noc } from './world/noc';
 import { Legacy } from './world/legacy';
+import { Perso } from './world/perso';
 import { Atmosphere } from './world/atmosphere';
 import { Cables } from './world/cables';
 import { Post, type QualityLevel } from './systems/post';
@@ -33,6 +34,7 @@ export class Experience {
   readonly racks: Racks;
   readonly noc = new Noc();
   readonly legacy = new Legacy();
+  readonly perso: Perso;
   readonly robot = new Robot();
   readonly rig: CameraRig;
   readonly physics: Physics;
@@ -101,11 +103,12 @@ export class Experience {
     this.room = new Room(this.layout, this.uniforms);
     this.racks = new Racks(this.layout.racks, this.uniforms);
     const decor = new Decor(this.layout, this.uniforms, this.physics);
+    this.perso = new Perso(this.layout, this.physics);
     this.atmosphere = new Atmosphere(this.layout, this.uniforms);
     this.cables = new Cables(this.layout, this.uniforms, this.room.floorUniforms);
     this.scene.add(
       this.room.group, this.cables.mesh, this.racks.group, decor.group, this.noc.group,
-      this.legacy.group, this.robot.group, this.atmosphere.group,
+      this.legacy.group, this.perso.group, this.robot.group, this.atmosphere.group,
     );
     this.nav = new NavGrid(this.physics, this.robot.radius);
 
@@ -157,7 +160,8 @@ export class Experience {
     touch.onTap = (x, y) => this.onTap(x, y);
     touch.onHover = (x, y) => this.onHover(x, y);
 
-    document.getElementById('inv-total')!.textContent = String(this.items.length);
+    document.getElementById('inv-total')!.textContent = String(this.items.filter((i) => i.kind !== 'fun').length);
+    document.getElementById('eggs-total')!.textContent = String(this.items.filter((i) => i.kind === 'fun').length);
 
     this.input.onAction((a) => {
       if (a === 'interact' && this.panel.isOpen) this.panel.focus();
@@ -284,6 +288,8 @@ export class Experience {
     this.pingT = this.time;
     this.pingOrigin.set(p.x, p.z);
     this.sound.ping();
+    this.perso.ping();
+    window.setTimeout(() => this.sound.meow(), 260);
     this.robot.setMood('scan', 1.2);
     // l'hôte le plus proche répond
     let best: Item | null = null;
@@ -296,7 +302,8 @@ export class Experience {
       }
     }
     if (best) {
-      const host = best.project?.hostname ?? best.domain?.hostname ?? (best.kind === 'cv' ? 'legacy-srv-1998' : 'supervision-01');
+      const host =
+        best.project?.hostname ?? best.domain?.hostname ?? best.perso?.host ?? (best.kind === 'cv' ? 'legacy-srv-1998' : 'supervision-01');
       const ms = (bd * 0.11 + 0.08).toFixed(2).replace('.', ',');
       window.setTimeout(() => this.toast.show(`64 octets de ${host} : icmp_seq=1 ttl=64 temps=${ms} ms`, 'ok'), 450);
     }
@@ -433,6 +440,8 @@ export class Experience {
       }
       if (this.noc.pickables.includes(hit.object)) return { item: this.items.find((i) => i.kind === 'about')!, point: null };
       if (this.legacy.pickables.includes(hit.object)) return { item: this.items.find((i) => i.kind === 'cv')!, point: null };
+      const pid = this.perso.pickId(hit.object);
+      if (pid) return { item: this.items.find((i) => i.perso?.id === pid)!, point: null };
     }
     const point = new THREE.Vector3();
     return { item: null, point: this.raycaster.ray.intersectPlane(this.floorPlane, point) };
@@ -507,12 +516,24 @@ export class Experience {
     this.robot.setProbe(true);
     if (window.location.hash !== `#${item.id}`) history.replaceState(null, '', `#${item.id}`);
 
+    // coin perso : chaque objet a sa réaction
+    if (item.kind === 'fun') {
+      const id = item.perso!.id;
+      if (id === 'escalade') window.setTimeout(() => this.robot.hop(), 350);
+      if (id === 'guitare') this.sound.chord();
+      if (id === 'chat') window.setTimeout(() => this.sound.meow(), 400);
+    }
+
     if (!this.visited.has(item.id)) {
       this.visited.add(item.id);
       this.labels.markVisited(item.id);
       this.map.markVisited(item.id);
-      const done = this.visited.size;
-      const total = this.items.length;
+      if (item.kind === 'fun') {
+        this.foundEgg();
+        return;
+      }
+      const done = [...this.visited].filter((id) => this.items.find((i) => i.id === id)?.kind !== 'fun').length;
+      const total = this.items.filter((i) => i.kind !== 'fun').length;
       document.getElementById('inv-done')!.textContent = String(done);
       (document.getElementById('inv-fill') as HTMLElement).style.width = `${(done / total) * 100}%`;
       if (done === total) {
@@ -522,6 +543,23 @@ export class Experience {
           this.toast.show('Inventaire complet ✓ Tu as tout inspecté — merci de la visite !', 'ok', 5200);
         }, 900);
       }
+    }
+  }
+
+  private foundEgg() {
+    const eggs = this.items.filter((i) => i.kind === 'fun');
+    const done = eggs.filter((i) => this.visited.has(i.id)).length;
+    document.getElementById('eggs-done')!.textContent = String(done);
+    const box = document.getElementById('eggs')!;
+    box.classList.add('is-on');
+    if (done === eggs.length) {
+      box.classList.add('is-complete');
+      window.setTimeout(() => {
+        this.robot.celebrate();
+        this.sound.celebrate();
+        this.perso.ping();
+        this.toast.show('Coin perso au complet : raviole, bloc, guitare et Gris Poil. Enchanté !', 'ok', 5200);
+      }, 900);
     }
   }
 
@@ -578,6 +616,7 @@ export class Experience {
     this.racks.update(dt);
     this.noc.update(dt, t, this.active?.kind === 'about');
     this.legacy.update(dt, t, this.active?.kind === 'cv');
+    this.perso.update(dt, this.active?.perso?.id ?? null);
     (this.dots.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(t * 6) * 0.3;
 
     this.rig.update(dt, this.robot.position, this.robot.velocity, this.active ? this.focus : null, this.panel.isOpen, this.compact);

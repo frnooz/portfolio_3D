@@ -145,6 +145,72 @@ export class Sound {
     this.tone(440, 0.3, 'square', 0.03, 0.12);
   }
 
+  /** Accord de quinte saturé (mi grave), synthétisé : pas de fichier audio. */
+  chord() {
+    if (!this.ctx || !this.enabled) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const shaper = ctx.createWaveShaper();
+    const n = 1024;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      curve[i] = Math.tanh(x * 6);
+    }
+    shaper.curve = curve;
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 2200;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.14, t + 0.02);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    shaper.connect(tone).connect(out).connect(this.master);
+    for (const [f, d] of [[82.41, 0], [123.47, 0.012], [164.81, 0.024]]) {
+      for (const det of [-6, 6]) {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        o.detune.value = det;
+        const g = ctx.createGain();
+        g.gain.value = 0.25;
+        o.connect(g).connect(shaper);
+        o.start(t + d);
+        o.stop(t + 2.5);
+      }
+    }
+  }
+
+  /** Miaulement : sinus qui monte puis redescend, avec un léger vibrato. */
+  meow() {
+    if (!this.ctx || !this.enabled) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(520, t);
+    o.frequency.linearRampToValueAtTime(820, t + 0.18);
+    o.frequency.linearRampToValueAtTime(460, t + 0.6);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 7;
+    const vg = ctx.createGain();
+    vg.gain.value = 14;
+    vib.connect(vg).connect(o.frequency);
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 900;
+    f.Q.value = 1.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+    o.connect(f).connect(g).connect(this.master);
+    o.start(t);
+    vib.start(t);
+    o.stop(t + 0.7);
+    vib.stop(t + 0.7);
+  }
+
   celebrate() {
     [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.1, i * 0.09));
   }

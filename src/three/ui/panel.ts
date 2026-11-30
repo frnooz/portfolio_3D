@@ -129,6 +129,18 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
           <ul class="pl-links" role="list"><li><a class="pl-btn pl-btn--primary" href="../${esc(profile.cv.path)}" download="${esc(profile.cv.fileName)}">${ICON.doc}<span>Télécharger le CV</span><span class="sr-only"> (PDF)</span></a></li>
           <li><a class="pl-btn" href="../${esc(profile.cv.path)}" target="_blank" rel="noopener">${ICON.demo}<span>Ouvrir dans le navigateur</span><span class="sr-only"> (nouvel onglet)</span></a></li></ul>`,
       };
+    case 'fun': {
+      const f = item.perso!;
+      return {
+        code: 'PERSO',
+        host: f.host,
+        status: { kind: 'fun', text: f.status },
+        title: f.title,
+        tagline: f.tagline,
+        body: `<div class="pl-desc">${f.body.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
+          <p class="pl-legend">Coin perso : hors périmètre de supervision, mais pas hors sujet.</p>`,
+      };
+    }
   }
 }
 

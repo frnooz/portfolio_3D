@@ -244,6 +244,7 @@ kbd {
 .pl-status[data-status='building'] .led { --c: var(--warn); animation: blink 1.2s steps(2) infinite; }
 .pl-status[data-status='slot'] .led { --c: var(--warn); animation: pulse 2s ease-in-out infinite; }
 .pl-status[data-status='legacy'] .led { --c: var(--crit); animation: blink 2.4s steps(2) infinite; }
+.pl-status[data-status='fun'] .led { --c: #ff8fc8; }
 
 .pl-close {
   display: grid;
@@ -576,6 +577,33 @@ kbd {
   color: var(--info);
 }
 
+.hud-eggs {
+  position: fixed;
+  top: 88px;
+  left: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.hud-eggs.is-on {
+  opacity: 1;
+}
+.hud-eggs b {
+  color: #ff8fc8;
+  font-weight: 600;
+}
+.hud-eggs.is-complete .eggs-lbl {
+  color: #ff8fc8;
+}
+
 .kbd-hint {
   height: 18px;
   min-width: 18px;
@@ -629,6 +657,7 @@ kbd {
 .rack-label--skill .rl-code { box-shadow: inset 2px 0 var(--info); }
 .rack-label--about .rl-code { background: var(--info); color: #00151c; }
 .rack-label--cv .rl-code { background: var(--warn); color: #1a1000; }
+.rack-label--fun .rl-code { background: #ff8fc8; color: #24071a; }
 .rack-label.is-far .rl-name {
   display: none;
 }

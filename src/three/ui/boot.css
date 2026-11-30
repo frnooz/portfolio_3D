@@ -247,6 +247,7 @@
 .is-booting .hud-help,
 .is-booting .hud-touch,
 .is-booting .hud-inv,
+.is-booting .hud-eggs,
 .is-booting .labels {
   opacity: 0;
   visibility: hidden;

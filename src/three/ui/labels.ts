@@ -16,7 +16,7 @@ export class Labels {
       el.querySelector('.rl-code')!.textContent = item.code;
       el.querySelector('.rl-name')!.textContent = item.label;
       container.appendChild(el);
-      const y = item.kind === 'about' ? 3.35 : item.kind === 'cv' ? 2.55 : RACK.h + 0.38;
+      const y = item.labelY ?? (item.kind === 'about' ? 3.35 : item.kind === 'cv' ? 2.55 : RACK.h + 0.38);
       this.entries.push({ item, el, pos: new THREE.Vector3(item.fx, y, item.fz) });
     }
   }

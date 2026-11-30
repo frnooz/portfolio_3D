@@ -7,6 +7,7 @@ const ZONES: { kind: Item['kind']; title: string }[] = [
   { kind: 'project', title: 'Allée A — Projets' },
   { kind: 'skill', title: 'Allée B — Compétences' },
   { kind: 'cv', title: 'Fond de salle — Legacy' },
+  { kind: 'fun', title: 'Le long des murs — coin perso' },
 ];
 
 /**
