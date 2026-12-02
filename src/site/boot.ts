@@ -1,11 +1,13 @@
 /**
  * Page 2D — un seul petit script, sans librairie.
- * La page est complète sans lui ; il ajoute quatre choses, pas plus :
+ * La page est complète sans lui ; il ajoute :
+ *  - le déclenchement du motion design (classe `.in` quand un bloc entre à l'écran)
+ *  - la graisse du nom qui suit le pointeur (police variable)
  *  - la fiche projet en <dialog> natif (étude de cas), avec lien direct /#id
  *  - la copie de l'e-mail (annoncée aux lecteurs d'écran)
  *  - la section courante dans la navigation (soulignement)
- *  - le sas vers la 3D (transition courte) et son repli sans WebGL 2
- * Aucune apparition au scroll : le contenu est là, tout de suite.
+ *  - le sas vers la 3D (store à lamelles) et son repli sans WebGL 2
+ * Toute l'animation est en CSS ; en reduced-motion, rien ne bouge et rien n'est caché.
  */
 import '../styles/tokens.css';
 import './site.css';
@@ -15,6 +17,70 @@ const root = document.documentElement;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
+
+// ── motion : chaque bloc s'anime une fois, quand il entre à l'écran ───────
+{
+  const items = $$('[data-m]');
+  const reveal = (el: Element) => el.classList.add('in');
+  if (reduced() || !('IntersectionObserver' in window)) {
+    items.forEach(reveal);
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const en of entries) {
+          if (!en.isIntersecting) continue;
+          reveal(en.target);
+          io.unobserve(en.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.05 },
+    );
+    items.forEach((el) => io.observe(el));
+    // filet de sécurité : rien ne reste masqué à l'impression
+    window.addEventListener('beforeprint', () => items.forEach(reveal));
+  }
+}
+
+// ── le nom : la graisse suit le pointeur (Space Grotesk variable, 500 → 700) ─
+{
+  const name = $('.hero-name');
+  const chars = name ? $$<HTMLSpanElement>('.ch', name) : [];
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (name && chars.length && fine && !reduced()) {
+    let centers: { x: number; y: number }[] = [];
+    let px = 0;
+    let py = 0;
+    let raf = 0;
+    const measure = () => {
+      centers = chars.map((c) => {
+        const r = c.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+    };
+    const paint = () => {
+      raf = 0;
+      chars.forEach((c, i) => {
+        const d = Math.hypot(px - centers[i].x, (py - centers[i].y) * 1.4);
+        const k = Math.max(0, 1 - d / 260);
+        c.style.fontWeight = String(Math.round(500 + 200 * k * k));
+      });
+    };
+    name.addEventListener('pointerenter', measure);
+    name.addEventListener('pointermove', (e) => {
+      px = e.clientX;
+      py = e.clientY;
+      if (!centers.length) measure();
+      if (!raf) raf = requestAnimationFrame(paint);
+    });
+    name.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      chars.forEach((c) => (c.style.fontWeight = ''));
+      centers = [];
+    });
+    window.addEventListener('scroll', () => (centers = []), { passive: true });
+  }
+}
 
 // ── section courante dans la navigation ───────────────────────────────────
 {
@@ -67,6 +133,15 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     try {
       await navigator.clipboard.writeText(value);
       toast(`Adresse copiée : ${value}`);
+      const label = btn.firstChild;
+      if (label?.nodeType === Node.TEXT_NODE) {
+        label.textContent = 'Copié ✓';
+        btn.classList.add('done');
+        window.setTimeout(() => {
+          label.textContent = 'Copier';
+          btn.classList.toggle('done', false);
+        }, 2000);
+      }
     } catch {
       const link = btn.parentElement?.querySelector('a');
       if (link) window.getSelection()?.selectAllChildren(link);
@@ -100,8 +175,11 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     title.textContent = $('.entry-title-text', entry)?.textContent ?? '';
     kicker.textContent = $('.cs-kicker', entry)?.textContent ?? '';
     tag.textContent = $('.cs-tag', entry)?.textContent ?? '';
-    const cs = $('[data-sheet-body]', entry);
-    body.replaceChildren(...(cs ? [cs.cloneNode(true)] : []));
+    const cs = $('[data-sheet-body]', entry)?.cloneNode(true) as HTMLElement | undefined;
+    // cascade d'apparition dans la fiche
+    if (cs) [...cs.children].forEach((c, k) => (c as HTMLElement).style.setProperty('--k', String(k)));
+    body.replaceChildren(...(cs ? [cs] : []));
+    dlg.classList.toggle('closing', false);
     dlg.showModal();
     dlg.scrollTop = 0;
     title.focus();
@@ -111,8 +189,22 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     history.replaceState(null, '', location.pathname + location.search);
     trigger?.focus();
   });
+  // fermeture animée (bouton, clic sur le fond, Échap)
+  const close = () => {
+    if (!dlg.open || dlg.classList.contains('closing')) return;
+    if (reduced()) return dlg.close();
+    dlg.classList.add('closing');
+    window.setTimeout(() => {
+      dlg.close();
+      dlg.classList.toggle('closing', false);
+    }, 270);
+  };
+  dlg.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
+  });
   dlg.addEventListener('click', (e) => {
-    if (e.target === dlg || (e.target as Element).closest('.sheet-close')) dlg.close();
+    if (e.target === dlg || (e.target as Element).closest('.sheet-close')) close();
   });
   for (const b of $$<HTMLButtonElement>('[data-open]')) b.addEventListener('click', () => open(b.dataset.open!, b));
   // compétence → projet : le lien ouvre directement la fiche
@@ -148,7 +240,7 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
       if (reduced() || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || !a.href) return;
       e.preventDefault();
       document.body.classList.add('leaving');
-      window.setTimeout(() => (location.href = a.href), 420);
+      window.setTimeout(() => (location.href = a.href), 760);
     });
   }
   // retour arrière depuis la 3D (bfcache) : on rouvre

@@ -23,9 +23,11 @@ const c = (cx: number, cy: number, rad: number) => `<circle cx="${cx}" cy="${cy}
 function rack(x: number, y: number, w: number, h: number, units: number[]): string {
   const parts = [thick(r(x, y, w, h)), cut(r(x + 8, y + 10, w - 16, h - 20))];
   let uy = y + 18;
+  let k = 0;
   for (const u of units) {
     if (uy + u > y + h - 16) break;
-    if (u > 0) parts.push(thick(r(x + 14, uy, w - 28, u)));
+    // une unité = un serveur ; la classe `u` sert à l'animation « mise en baie »
+    if (u > 0) parts.push(`<rect class="u" style="--i:${k++}" fill="url(#st-thick)" x="${x + 14}" y="${uy}" width="${w - 28}" height="${u}"/>`);
     uy += Math.abs(u) + 8;
   }
   return parts.join('');
@@ -56,7 +58,7 @@ const SHAPES: Record<FigureKind, () => string> = {
 
 /** Figure d'un projet (viewBox 400×300). */
 export function figure(kind: FigureKind = 'rack'): string {
-  return `<svg class="fig-svg" viewBox="0 0 400 300" aria-hidden="true" focusable="false"><rect class="fig-field" width="400" height="300" fill="url(#st-thin)"/>${SHAPES[kind]()}</svg>`;
+  return `<svg class="fig-svg fig-${kind}" viewBox="0 0 400 300" aria-hidden="true" focusable="false"><rect class="fig-field" width="400" height="300" fill="url(#st-thin)"/>${SHAPES[kind]()}</svg>`;
 }
 
 /** Figure d'ouverture : une baie, avec un seul point d'accent (viewBox 400×500). */

@@ -403,9 +403,31 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   column-gap: var(--gap);
   align-items: end;
+  position: relative;
   margin-bottom: clamp(32px, 4vw, 56px);
   padding-top: 12px;
-  border-top: 1px solid var(--text);
+}
+
+/* le filet de tête, tracé par un pseudo-élément (animable) */
+.sec-head::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--text);
+  transform-origin: left;
+}
+
+.mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.mask > span {
+  display: block;
 }
 
 .sec-n {
@@ -1036,30 +1058,6 @@
   }
 }
 
-/* transition vers la 3D : le sas se referme sur la page */
-.wipe {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  pointer-events: none;
-}
-.wipe i {
-  background: #131513;
-  transform: scaleX(0);
-  transition: transform 380ms cubic-bezier(0.7, 0, 0.3, 1);
-}
-.wipe i:first-child {
-  transform-origin: left;
-}
-.wipe i:last-child {
-  transform-origin: right;
-}
-.leaving .wipe i {
-  transform: scaleX(1);
-}
-
 /* ── pied de page ────────────────────────────────────────── */
 .foot {
   margin-top: var(--sec);
@@ -1103,17 +1101,6 @@
 
 .sheet::backdrop {
   background: rgb(19 21 19 / 0.55);
-}
-
-.sheet[open] {
-  animation: sheet-in 240ms var(--ease) both;
-}
-
-@keyframes sheet-in {
-  from {
-    opacity: 0;
-    transform: translateX(32px);
-  }
 }
 
 .sheet-in {
@@ -1196,14 +1183,456 @@
   display: none;
 }
 
+/* ══════════════════════════════════════════════════════════
+   MOTION — une seule grammaire, empruntée à la salle serveur :
+   les filets se tracent, les figures s'impriment ligne à ligne
+   (barre de scan), les serveurs glissent dans leur baie, les titres
+   sortent d'un masque. Rien n'est caché sans JS ni en reduced-motion
+   (`.js:not(.rm)`), et tout se joue une seule fois.
+   ══════════════════════════════════════════════════════════ */
+.site {
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --io: cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+/* figure : un cadre qui porte la barre de scan */
+.fig-frame {
+  position: relative;
+  overflow: hidden;
+}
+.fig-frame::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.u {
+  transform-box: fill-box;
+}
+
+@keyframes print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes scan {
+  0% {
+    top: 0;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+@keyframes rack-in {
+  from {
+    transform: translateX(120%);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(4px, 4px);
+  }
+}
+
+/* barre de progression de lecture, dans le filet de l'en-tête */
+@supports (animation-timeline: scroll()) {
+  .js:not(.rm) .top::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: var(--accent);
+    transform-origin: left;
+    animation: draw linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── ouverture : une séquence, au chargement ── */
+  .js:not(.rm) .hero-name .w {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+  .js:not(.rm) .hero-name .ch {
+    display: inline-block;
+    animation: rise 1.1s var(--out) both;
+    animation-delay: calc(0.05s + var(--i) * 0.035s);
+    transition: font-weight 0.35s var(--out);
+  }
+  .js:not(.rm) .hero-index li {
+    animation: type 0.5s steps(14) both;
+    animation-delay: calc(0.55s + var(--i) * 0.07s);
+  }
+  .js:not(.rm) .hero-strip {
+    position: relative;
+    border-top-color: transparent;
+  }
+  .js:not(.rm) .hero-strip::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--text);
+    transform-origin: left;
+    animation: draw 1.2s var(--io) 0.35s both;
+  }
+  .js:not(.rm) .hero-strip li {
+    animation: type 0.6s steps(18) both;
+    animation-delay: calc(0.8s + var(--i) * 0.09s);
+  }
+  .js:not(.rm) .hero-text > * {
+    animation: up 0.9s var(--out) both;
+  }
+  .js:not(.rm) .hero-text > :nth-child(1) {
+    animation-delay: 0.9s;
+  }
+  .js:not(.rm) .hero-text > :nth-child(2) {
+    animation-delay: 1s;
+  }
+  .js:not(.rm) .hero-years,
+  .js:not(.rm) .hero-go {
+    animation: up 0.9s var(--out) 1.15s both;
+  }
+  .js:not(.rm) .hero-go .arr {
+    animation: nudge 1.4s var(--io) 2.4s 3;
+  }
+
+  /* ── figures : impression ligne à ligne + barre de scan + mise en baie ── */
+  .js:not(.rm) [data-m] .fig-frame .fig-svg,
+  .js:not(.rm) .fig[data-m] .fig-frame .fig-svg {
+    clip-path: inset(0 0 100% 0);
+  }
+  .js:not(.rm) .in .fig-frame .fig-svg,
+  .js:not(.rm) .fig.in .fig-frame .fig-svg {
+    animation: print 1.15s var(--io) both;
+    animation-delay: calc(var(--d, 0s) + 0.1s);
+  }
+  .js:not(.rm) .in .fig-frame::after,
+  .js:not(.rm) .fig.in .fig-frame::after {
+    animation: scan 1.15s var(--io) both;
+    animation-delay: calc(var(--d, 0s) + 0.1s);
+  }
+  .js:not(.rm) .in .u {
+    animation: rack-in 0.7s var(--out) both;
+    animation-delay: calc(var(--d, 0s) + 0.55s + var(--i) * 0.06s);
+  }
+  .js:not(.rm) .hero-fig {
+    --d: 0.45s;
+  }
+  .js:not(.rm) .hero-fig.in .fig-accent {
+    animation: blink 0.5s steps(1) 2.2s 4;
+  }
+  .js:not(.rm) .hero-fig figcaption {
+    animation: type 0.8s steps(24) 1.5s both;
+  }
+
+  /* ── têtes de section : le filet se trace, le titre sort du masque ── */
+  .js:not(.rm) .sec-head::before {
+    transform: scaleX(0);
+  }
+  .js:not(.rm) .sec-head.in::before {
+    transform: none;
+    transition: transform 1.1s var(--io);
+  }
+  .js:not(.rm) .sec-head .mask > span {
+    transform: translateY(105%);
+  }
+  .js:not(.rm) .sec-head.in .mask > span {
+    transform: none;
+    transition: transform 1s var(--out) 0.18s;
+  }
+  .js:not(.rm) .sec-head .meta {
+    clip-path: inset(0 100% 0 0);
+  }
+  .js:not(.rm) .sec-head.in .meta {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 0.7s steps(16) 0.3s;
+  }
+  .js:not(.rm) .sub[data-m] {
+    border-bottom-color: transparent;
+    background: linear-gradient(var(--text), var(--text)) left bottom / 0 1px no-repeat;
+  }
+  .js:not(.rm) .sub.in {
+    background-size: 100% 1px;
+    transition: background-size 1.1s var(--io);
+  }
+
+  /* ── index : chaque ligne se pose, filet tracé, en cascade ── */
+  .js:not(.rm) .entry {
+    border-bottom-color: transparent;
+    background: linear-gradient(var(--line), var(--line)) left bottom / 0 1px no-repeat;
+  }
+  .js:not(.rm) .entry.in {
+    background-size: 100% 1px;
+    transition: background-size 1s var(--io) calc(var(--i) * 0.04s);
+  }
+  .js:not(.rm) .entry > :not(.entry-fig):not(.entry-detail) {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .js:not(.rm) .entry.in > :not(.entry-fig):not(.entry-detail) {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.7s var(--out) 0.15s,
+      transform 0.9s var(--out) 0.15s;
+  }
+
+  /* survol : la ligne se « sélectionne » comme dans un index, la figure se rescanne */
+  .entry {
+    isolation: isolate;
+  }
+  .entry::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(var(--pad) * -0.35);
+    z-index: -1;
+    background: var(--bg-1);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--io);
+  }
+  .entry:hover::before,
+  .entry:focus-within::before {
+    transform: none;
+  }
+  .entry-n,
+  .entry-main {
+    transition: color 0.25s, transform 0.45s var(--out);
+  }
+  .js:not(.rm) .entry.in:hover .entry-main,
+  .entry:hover .entry-main {
+    transform: translateX(8px);
+    transition: transform 0.45s var(--out);
+  }
+  .entry:hover .entry-n {
+    color: var(--accent);
+  }
+  .entry:hover .fig-frame::after {
+    animation: scan 0.9s var(--io);
+  }
+  .entry:hover .fig-bg {
+    fill: var(--bg-1);
+  }
+
+  /* ── compétences : colonnes en cascade, chaque serveur s'allume ── */
+  .js:not(.rm) .dom {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .js:not(.rm) .dom.in {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.8s var(--out) calc(var(--i) * 0.12s),
+      transform 1s var(--out) calc(var(--i) * 0.12s);
+  }
+  .js:not(.rm) .dom .skills li {
+    clip-path: inset(0 100% 0 0);
+  }
+  .js:not(.rm) .dom.in .skills li {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 0.6s var(--io) calc(0.25s + var(--i) * 0.045s);
+  }
+  .skills li {
+    transition: padding-left 0.3s var(--out);
+  }
+  .skills li:hover {
+    padding-left: 8px;
+  }
+  .skills li:hover .skill-name {
+    color: var(--accent);
+  }
+
+  /* ── à propos, parcours, contact, sas ── */
+  .js:not(.rm) .about[data-m] > *,
+  .js:not(.rm) .contact[data-m] > *,
+  .js:not(.rm) .sas-in[data-m] .sas-text > * {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .js:not(.rm) .about.in > *,
+  .js:not(.rm) .contact.in > *,
+  .js:not(.rm) .sas-in.in .sas-text > * {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.8s var(--out),
+      transform 1s var(--out);
+  }
+  .js:not(.rm) .about.in > :nth-child(2),
+  .js:not(.rm) .contact.in > :nth-child(2),
+  .js:not(.rm) .sas-in.in .sas-text > :nth-child(2) {
+    transition-delay: 0.12s;
+  }
+  .js:not(.rm) .sas-in.in .sas-text > :nth-child(n + 3) {
+    transition-delay: 0.24s;
+  }
+  .js:not(.rm) .path li {
+    border-bottom-color: transparent;
+    background: linear-gradient(var(--line), var(--line)) left bottom / 0 1px no-repeat;
+  }
+  .js:not(.rm) .path li > * {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  .js:not(.rm) .path li.in {
+    background-size: 100% 1px;
+    transition: background-size 1s var(--io) calc(var(--i) * 0.06s);
+  }
+  .js:not(.rm) .path li.in > * {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.6s var(--out) calc(0.1s + var(--i) * 0.06s),
+      transform 0.8s var(--out) calc(0.1s + var(--i) * 0.06s);
+  }
+  .copy.done {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* ── la fiche : panneau, puis contenu en cascade ── */
+  .sheet[open] {
+    animation: sheet-in 0.55s var(--out) both;
+  }
+  .sheet[open]::backdrop {
+    animation: fade 0.4s ease both;
+  }
+  .sheet.closing {
+    animation: sheet-out 0.28s var(--io) both;
+  }
+  .sheet.closing::backdrop {
+    animation: fade 0.28s ease reverse both;
+  }
+  .sheet[open] .sheet-in > *,
+  .sheet[open] .cs > * {
+    animation: up 0.7s var(--out) both;
+  }
+  .sheet[open] .sheet-in > :nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .sheet[open] .sheet-in > :nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .sheet[open] .cs > * {
+    animation-delay: calc(0.22s + var(--k, 0) * 0.06s);
+  }
+  .sheet[open] .cs-fig .fig-svg {
+    animation: print 1.1s var(--io) 0.3s both;
+  }
+  .sheet[open] .cs-fig .fig-frame::after {
+    animation: scan 1.1s var(--io) 0.3s both;
+  }
+  .sheet[open] .cs-fig .u {
+    animation: rack-in 0.7s var(--out) both;
+    animation-delay: calc(0.75s + var(--i) * 0.06s);
+  }
+
+  /* ── le sas : les vantaux s'ouvrent en grand au clic ── */
+  .leaving .leaf-l {
+    transform: translateX(-140px);
+  }
+  .leaving .leaf-r {
+    transform: translateX(140px);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* transition vers la 3D : un store à lamelles se ferme sur la page (la trame des figures) */
+.wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  grid-template-rows: repeat(14, 1fr);
+  pointer-events: none;
+}
+.wipe i {
+  background: #131513;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.42s var(--io) calc(var(--i) * 0.022s);
+}
+.leaving .wipe i {
+  transform: scaleY(1.04);
+}
+
 /* ── animations réduites ─────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .entry:hover .entry-fig svg,
   .entry:hover .entry-fig img {
     transform: none;
-  }
-  .sheet[open] {
-    animation: none;
   }
 }
 
@@ -1230,6 +1659,20 @@
   }
   .js .entry-detail {
     display: block;
+  }
+  .js .entry > *,
+  .js .dom,
+  .js .dom .skills li,
+  .js .about > *,
+  .js .contact > *,
+  .js .path li > *,
+  .js .sas-text > *,
+  .js .fig-svg,
+  .js .mask > span,
+  .js .sec-head .meta {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
   }
   .js .entry-title button {
     display: none;

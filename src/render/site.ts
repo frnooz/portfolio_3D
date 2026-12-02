@@ -45,7 +45,7 @@ export function renderSite(): string {
       '</main>',
       renderFooter(),
       '<div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>',
-      '<div class="wipe" aria-hidden="true"><i></i><i></i></div>',
+      `<div class="wipe" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="--i:${k}"></i>`).join('')}</div>`,
     ].join('\n'),
   );
 }
@@ -79,25 +79,32 @@ function renderHeader(): string {
 }
 
 // ── ouverture : le nom, une bande de métadonnées, un texte, une figure ─────
+/** Un mot, lettre par lettre (animation d'entrée + graisse qui suit le pointeur). */
+const letters = (word: string, from: number) =>
+  `<span class="w">${[...word].map((ch, i) => `<span class="ch" style="--i:${from + i}">${esc(ch)}</span>`).join('')}</span>`;
+const frame = (svg: string) => `<div class="fig-frame">${svg}</div>`;
 function renderHero(): string {
   const strip = [profile.name, fact('Formation'), fact('École'), `Alternance ${profile.timeline[0]?.when ?? ''}`];
   return `
 <section id="top" class="hero" aria-labelledby="h-top">
   <div class="wrap grid">
-    <h1 id="h-top" class="hero-name" tabindex="-1"><span>${esc(profile.firstName)}</span> <span>${esc(profile.name.replace(profile.firstName, '').trim())}</span></h1>
+    <h1 id="h-top" class="hero-name" tabindex="-1"><span class="sr-only">${esc(profile.name)}</span><span aria-hidden="true">${letters(profile.firstName, 0)}${letters(
+      profile.name.replace(profile.firstName, '').trim(),
+      profile.firstName.length,
+    )}</span></h1>
     <ol class="hero-index meta" aria-label="Sommaire">
-      ${SECTIONS.map(([id, label], i) => `<li><a href="#${id}"><span>${esc(label)}</span><span>P.${pad2(i + 1)}</span></a></li>`).join('')}
+      ${SECTIONS.map(([id, label], i) => `<li style="--i:${i}"><a href="#${id}"><span>${esc(label)}</span><span>P.${pad2(i + 1)}</span></a></li>`).join('')}
     </ol>
     <ul class="hero-strip meta" aria-label="En bref">
-      ${strip.map((s) => `<li>${esc(s)}</li>`).join('')}
+      ${strip.map((s, i) => `<li style="--i:${i}">${esc(s)}</li>`).join('')}
     </ul>
     <div class="hero-text">
       <p class="hero-line">${esc(profile.headline)}</p>
       <p>${esc(profile.about[0])}</p>
       <p id="notice" class="notice" role="status" hidden></p>
     </div>
-    <figure class="hero-fig fig">
-      ${heroFigure()}
+    <figure class="hero-fig fig" data-m>
+      ${frame(heroFigure())}
       <figcaption class="meta"><span>FIG. 01 — Une baie, quatorze unités</span><span>DC-01</span></figcaption>
     </figure>
     <p class="hero-years">${esc(fact('Promo'))}</p>
@@ -128,7 +135,7 @@ function caseStudy(p: Project, figN: string): string {
     .join('');
   const fig = p.archived
     ? ''
-    : `<figure class="cs-fig fig">${p.cover ? `<img src="./${esc(p.cover)}" alt="${esc(p.coverAlt ?? '')}" loading="lazy" decoding="async" width="1600" height="1200">` : figure(p.figure)}<figcaption class="meta"><span>FIG. ${figN} — ${esc(p.figureCaption ?? p.title)}</span></figcaption></figure>`;
+    : `<figure class="cs-fig fig">${p.cover ? `<img src="./${esc(p.cover)}" alt="${esc(p.coverAlt ?? '')}" loading="lazy" decoding="async" width="1600" height="1200">` : frame(figure(p.figure))}<figcaption class="meta"><span>FIG. ${figN} — ${esc(p.figureCaption ?? p.title)}</span></figcaption></figure>`;
   return `
           <div class="cs" data-sheet-body>
             <dl class="cs-meta">${meta.map(([k, v]) => `<div><dt class="meta">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -145,9 +152,9 @@ function entry(p: Project, i: number, old = false): string {
   const n = old ? '' : pad2(i + 1);
   const meta = [p.context, p.year].filter(Boolean).map((s) => esc(s!));
   return `
-      <li class="entry${old ? ' entry-old' : ''}" id="${id}">
+      <li class="entry${old ? ' entry-old' : ''}" id="${id}" data-m style="--i:${i}">
         <p class="entry-n meta" aria-hidden="true">${old ? '—' : n}</p>
-        ${old ? '' : `<div class="entry-fig fig">${p.cover ? `<img src="./${esc(p.cover)}" alt="" loading="lazy" decoding="async" width="1600" height="1200">` : figure(p.figure)}</div>`}
+        ${old ? '' : `<div class="entry-fig fig">${p.cover ? `<img src="./${esc(p.cover)}" alt="" loading="lazy" decoding="async" width="1600" height="1200">` : frame(figure(p.figure))}</div>`}
         <div class="entry-main">
           <h3 class="entry-title"><button type="button" data-open="${id}" aria-haspopup="dialog">${esc(p.title)}</button><span class="entry-title-text">${esc(p.title)}</span></h3>
           <p class="entry-tag">${esc(p.tagline)}</p>
@@ -164,9 +171,9 @@ function entry(p: Project, i: number, old = false): string {
 
 function sectionHead(n: string, label: string, id: string, title: string, aside = ''): string {
   return `
-    <div class="sec-head">
+    <div class="sec-head" data-m>
       <p class="meta sec-n">${esc(n)} / ${esc(label)}</p>
-      <h2 id="${id}" tabindex="-1">${title}</h2>
+      <h2 id="${id}" tabindex="-1"><span class="mask"><span>${title}</span></span></h2>
       ${aside ? `<p class="meta sec-aside">${aside}</p>` : ''}
     </div>`;
 }
@@ -184,12 +191,12 @@ function renderProjects(): string {
 <section id="projets" class="sec" aria-labelledby="h-projets">
   <div class="wrap">
     ${sectionHead('01', 'Index', 'h-projets', 'Projets sélectionnés.', `${real.length} projets · ${archived.length} archives${span ? `<br>${span}` : ''}`)}
-    <ol class="index">
+    <ol class="index" data-m>
       ${real.map((p, i) => entry(p, i)).join('')}
     </ol>
     ${
       archived.length
-        ? `<h3 class="sub meta">Archives</h3>
+        ? `<h3 class="sub meta" data-m>Archives</h3>
     <ul class="index index-old">
       ${archived.map((p, i) => entry(p, i, true)).join('')}
     </ul>`
@@ -203,15 +210,15 @@ function renderProjects(): string {
 function domain(d: SkillDomain, i: number): string {
   const id = esc(d.id);
   return `
-      <section class="dom" aria-labelledby="t-${id}">
+      <section class="dom" aria-labelledby="t-${id}" data-m style="--i:${i}">
         <p class="meta">${pad2(i + 1)}</p>
         <h3 id="t-${id}">${esc(d.title)}</h3>
         <p class="dom-sum">${esc(d.summary)}</p>
         <ul class="skills">
           ${d.skills
             .map(
-              (s) => `
-          <li><span class="skill-name">${esc(s.name)}</span>${
+              (s, k) => `
+          <li style="--i:${k}"><span class="skill-name">${esc(s.name)}</span>${
             s.projects?.length
               ? `<span class="used meta"><span class="sr-only">Vu dans : </span>${s.projects.map((pid) => `<a href="#${esc(pid)}" data-sheet="${esc(pid)}">${esc(titleOf(pid))}</a>`).join('')}</span>`
               : ''
@@ -238,7 +245,7 @@ function renderAbout(): string {
 <section id="a-propos" class="sec" aria-labelledby="h-a-propos">
   <div class="wrap">
     ${sectionHead('03', 'À propos', 'h-a-propos', 'À propos.')}
-    <div class="about grid">
+    <div class="about grid" data-m>
       <div class="about-text">
         ${profile.about.map((p, i) => `<p${i === 0 ? ' class="lead"' : ''}>${esc(p)}</p>`).join('')}
       </div>
@@ -246,12 +253,12 @@ function renderAbout(): string {
         ${profile.facts.map((f) => `<div><dt class="meta">${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}
       </dl>
     </div>
-    <h3 class="sub meta">Parcours</h3>
+    <h3 class="sub meta" data-m>Parcours</h3>
     <ol class="path">
       ${profile.timeline
         .map(
-          (t) => `
-      <li><p class="path-when meta">${esc(t.when)}</p><p class="path-what"><strong>${esc(t.title)}</strong><br>${esc(t.org)}</p><p class="path-text">${esc(t.text)}</p></li>`,
+          (t, i) => `
+      <li data-m style="--i:${i}"><p class="path-when meta">${esc(t.when)}</p><p class="path-what"><strong>${esc(t.title)}</strong><br>${esc(t.org)}</p><p class="path-text">${esc(t.text)}</p></li>`,
         )
         .join('')}
     </ol>
@@ -274,7 +281,7 @@ function renderContact(): string {
 <section id="contact" class="sec" aria-labelledby="h-contact">
   <div class="wrap">
     ${sectionHead('04', 'Contact', 'h-contact', 'Contact.')}
-    <div class="contact">
+    <div class="contact" data-m>
       ${mail}
       <ul class="rows">${rows.join('')}</ul>
     </div>
@@ -288,7 +295,7 @@ function renderSas(): string {
 <section id="acces" class="sec sas" aria-labelledby="h-acces">
   <div class="wrap">
     ${sectionHead('05', 'Expérience interactive', 'h-acces', 'DC-01.')}
-    <div class="sas-in grid">
+    <div class="sas-in grid" data-m>
       <div class="sas-text">
         <p class="lead">Le même portfolio, en 3D : tu pilotes un petit robot de maintenance entre les baies d’une salle serveur.</p>
         <p>Clavier, souris ou tactile. Chaque baie ouvre la fiche d’un projet ; le coin perso est le long des murs.</p>
@@ -296,7 +303,7 @@ function renderSas(): string {
         <p class="door-off">La salle 3D a besoin de WebGL 2, indisponible sur cet appareil : la porte reste fermée. Tout le contenu est sur cette page.</p>
       </div>
       <figure class="sas-fig fig">
-        ${sasFigure()}
+        ${frame(sasFigure())}
         <figcaption class="meta"><span>FIG. ${pad2(racked.filter((p) => p.status !== 'slot').length + 2)} — Sas d’accès, salle serveur</span><span>DC-01</span></figcaption>
       </figure>
     </div>

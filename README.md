@@ -156,9 +156,20 @@ fines ; la forme apparaît là où elles s'épaississent. Une figure par projet 
 | 04 / Contact | L'e-mail en grand (+ copier), GitHub, CV. |
 | 05 / DC-01 | Le sas vers la 3D : une figure de porte dont les vantaux s'écartent au survol. |
 
-**Quatre animations, pas plus :** survol d'un projet (figure à peine agrandie, flèche qui avance),
-soulignement de la navigation, ouverture de la fiche, et le sas qui se referme avant d'entrer
-dans la 3D. Aucune apparition au scroll. `prefers-reduced-motion` coupe tout.
+**Motion design — une seule grammaire, empruntée à la salle serveur.**
+- Ouverture : le nom monte lettre par lettre, le filet se trace, les métadonnées « se tapent »,
+  FIG. 01 s'imprime ligne à ligne (barre de scan) puis les serveurs glissent dans la baie.
+- Le nom suit le pointeur : la graisse de Space Grotesk (police variable) passe de 500 à 700
+  autour de la souris.
+- Barre de lecture dans le filet de l'en-tête (`animation-timeline: scroll()`).
+- À l'entrée à l'écran, une fois : filets tracés, titres qui sortent d'un masque, lignes de
+  l'index en cascade, figures imprimées, compétences qui s'allument une à une.
+- Survol d'un projet : la ligne se sélectionne, la figure se rescanne, le titre avance.
+- Fiche : le panneau glisse, puis son contenu en cascade ; fermeture animée (Échap compris).
+- Vers la 3D : un store à lamelles (la trame des figures) se ferme sur la page.
+
+Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
+`prefers-reduced-motion`, rien n'est caché et rien ne bouge.
 
 `/cv/` suit la même direction : un document en grille, imprimable tel quel.
 
