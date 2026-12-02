@@ -1,8 +1,7 @@
 import { profile } from '../../data/profile';
-import { levelLabel } from '../../data/skills';
-import type { ProjectLink, SkillLevel } from '../../data/types';
+import { projects } from '../../data/projects';
+import type { Project, ProjectLink } from '../../data/types';
 import type { Item } from '../world/layout';
-import { LEVEL_COLOR } from '../world/layout';
 import { prefersReducedMotion } from '../../shared/env';
 import { esc } from '../../shared/html';
 
@@ -12,6 +11,28 @@ const paragraphs = (s: string) =>
     .split(/\n\s*\n/)
     .map((p) => `<p>${esc(p.trim())}</p>`)
     .join('');
+
+/** Faits + rubriques d'une fiche projet (rubrique vide = rubrique masquée). */
+function projectBody(p: Project): string {
+  const facts = p.facts?.length
+    ? `<dl class="pl-facts">${p.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>`
+    : '';
+  const intro = p.description && p.description !== p.tagline ? `<div class="pl-desc">${paragraphs(p.description)}</div>` : '';
+  const sections = (p.sections ?? [])
+    .filter((s) => s.body || s.list?.length)
+    .map(
+      (s) => `<h3 class="pl-h">${esc(s.title)}</h3>
+        ${s.body ? `<div class="pl-desc">${paragraphs(s.body)}</div>` : ''}
+        ${s.list?.length ? `<ul class="pl-list">${s.list.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}`,
+    )
+    .join('');
+  return `${facts}${intro}${sections}`;
+}
+
+const titleOf = (id: string) => {
+  const p = projects.find((x) => x.id === id);
+  return p?.short ?? p?.title ?? id;
+};
 
 const ICON: Record<ProjectLink['kind'], string> = {
   github:
@@ -72,24 +93,20 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
         tagline: p.tagline,
         body: `
           ${meta ? `<p class="pl-meta">${meta}</p>` : ''}
-          <div class="pl-desc">${paragraphs(p.description)}</div>
-          ${p.highlights?.length ? `<h3 class="pl-h">Points clés</h3><ul class="pl-list">${p.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+          ${projectBody(p)}
           ${p.stack.length ? `<h3 class="pl-h">Stack</h3><ul class="pl-tags" role="list">${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
           ${linkList(p.links)}`,
       };
     }
     case 'skill': {
       const d = item.domain!;
-      const order: SkillLevel[] = ['solide', 'pratique', 'apprentissage'];
-      const groups = order
-        .map((lvl) => {
-          const list = d.skills.filter((s) => s.level === lvl);
-          if (!list.length) return '';
-          return `<h3 class="pl-h"><span class="led" style="--c:${LEVEL_COLOR[lvl]}" aria-hidden="true"></span>${levelLabel[lvl]}</h3>
-            <ul class="pl-skills" role="list">${list
-              .map((s) => `<li><span>${esc(s.name)}</span>${s.note ? `<small>${esc(s.note)}</small>` : ''}</li>`)
-              .join('')}</ul>`;
-        })
+      const list = d.skills
+        .map(
+          (k) =>
+            `<li><span><span class="led" style="--c:${esc(d.color)}" aria-hidden="true"></span>${esc(k.name)}</span>${k.note ? `<small class="pl-note">${esc(k.note)}</small>` : ''}${
+              k.projects?.length ? `<small class="pl-used">→ ${k.projects.map((id) => esc(titleOf(id))).join(' · ')}</small>` : ''
+            }</li>`,
+        )
         .join('');
       return {
         code: `BAIE ${item.code}`,
@@ -97,7 +114,7 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
         status: { kind: 'online', text: `${d.skills.length} services` },
         title: d.title,
         tagline: d.summary,
-        body: `${groups}<p class="pl-legend">Une compétence = un serveur dans la baie. LED verte : solide · cyan : en pratique · ambre : en apprentissage.</p>`,
+        body: `<ul class="pl-skills" role="list">${list}</ul><p class="pl-legend">Une compétence = un serveur dans la baie, avec l’endroit où je m’en suis servi.</p>`,
       };
     }
     case 'about':
@@ -110,11 +127,16 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
         body: `
           <div class="pl-desc">${profile.about.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
           <dl class="pl-facts">${profile.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>
+          <h3 class="pl-h">Parcours</h3>
+          <ul class="pl-skills" role="list">${profile.timeline
+            .map((t) => `<li><span>${esc(t.title)} · ${esc(t.org)}</span><small>${esc(t.when)}</small></li>`)
+            .join('')}</ul>
           ${linkList(profile.links)}
           ${profile.email ? `<p class="pl-mail"><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a></p>` : ''}
           <p class="pl-legend">Indice : le CV tourne encore sur un vieux serveur, tout au fond de la salle.</p>`,
       };
-    case 'cv':
+    case 'cv': {
+      const pdf = profile.cvPdf;
       return {
         code: 'LEGACY',
         host: 'legacy-srv-1998',
@@ -122,13 +144,18 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
         title: 'Curriculum vitæ',
         tagline: 'Le serveur le plus vieux de la salle. Et le seul qui imprime encore.',
         body: `
-          <pre class="pl-term" aria-hidden="true"><span class="dim">C:\\&gt;</span> DIR CV
- ${esc(profile.cv.fileName.toUpperCase().slice(0, 30))}
- 1 fichier(s) — mis à jour ${esc(profile.cv.updated)}</pre>
-          <p>Toute mon expérience, mes formations et mes compétences sur une page.</p>
-          <ul class="pl-links" role="list"><li><a class="pl-btn pl-btn--primary" href="../${esc(profile.cv.path)}" download="${esc(profile.cv.fileName)}">${ICON.doc}<span>Télécharger le CV</span><span class="sr-only"> (PDF)</span></a></li>
-          <li><a class="pl-btn" href="../${esc(profile.cv.path)}" target="_blank" rel="noopener">${ICON.demo}<span>Ouvrir dans le navigateur</span><span class="sr-only"> (nouvel onglet)</span></a></li></ul>`,
+          <pre class="pl-term" aria-hidden="true"><span class="dim">C:\\&gt;</span> TYPE CV.TXT
+ ${esc(profile.name.toUpperCase())}
+ ${profile.timeline.length} étapes · ${profile.timeline.filter((t) => t.kind === 'experience').length} expériences</pre>
+          <p>Formation, expériences, compétences et projets, sur une seule page.</p>
+          <ul class="pl-links" role="list"><li><a class="pl-btn pl-btn--primary" href="../cv/">${ICON.doc}<span>Lire le CV</span></a></li>
+          ${
+            pdf
+              ? `<li><a class="pl-btn" href="../${esc(pdf.path)}" download="${esc(pdf.fileName)}">${ICON.doc}<span>Télécharger en PDF</span></a></li>`
+              : ''
+          }</ul>`,
       };
+    }
     case 'fun': {
       const f = item.perso!;
       return {

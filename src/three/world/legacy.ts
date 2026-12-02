@@ -146,8 +146,8 @@ export class Legacy {
         'LEGACY-SRV v1.0',
         '(c) 1998',
         '',
-        `${profile.cv.fileName.slice(0, 18).toUpperCase()}`,
-        `MAJ ${profile.cv.updated} ... OK`,
+        'CV.TXT',
+        `${profile.timeline.length} ETAPES ... OK`,
         '',
         this.printing > 0.5 ? 'IMPRESSION...' : '> PRINT CV',
       ];

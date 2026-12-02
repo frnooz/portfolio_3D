@@ -3,7 +3,7 @@ import './ui/hud.css';
 import './ui/boot.css';
 import { hasWebGL, prefersReducedMotion } from '../shared/env';
 import { Boot } from './ui/boot';
-import { projects } from '../data/projects';
+import { racked } from '../data/projects';
 import { skillDomains } from '../data/skills';
 
 /**
@@ -37,7 +37,7 @@ async function run() {
   }
   if (prefersReducedMotion() && params.get('choix') !== '3d') await reducedMotionGate();
 
-  const racksCount = projects.length + skillDomains.length;
+  const racksCount = racked.length + skillDomains.length;
   const boot = new Boot(5);
   void boot.post(racksCount);
 

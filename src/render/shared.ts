@@ -5,7 +5,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { profile } from '../data/profile.ts';
-import { projects } from '../data/projects.ts';
+import { racked as projects } from '../data/projects.ts';
 import { skillDomains } from '../data/skills.ts';
 import type { ProjectLink, ProjectStatus } from '../data/types.ts';
 import { esc } from '../shared/html.ts';
@@ -45,7 +45,8 @@ export const prettyUrl = (url: string): string => url.replace(/^https?:\/\/(www\
 
 /** Poids du CV (lu sur le disque au build). */
 export function cvInfo(): { bytes: number; label: string; short: string } {
-  const file = resolve(import.meta.dirname, '../../public', profile.cv.path);
+  if (!profile.cvPdf) return { bytes: 0, label: 'PDF', short: '—' };
+  const file = resolve(import.meta.dirname, '../../public', profile.cvPdf.path);
   if (!existsSync(file)) return { bytes: 0, label: 'PDF', short: '—' };
   const bytes = statSync(file).size;
   const kb = bytes / 1024;

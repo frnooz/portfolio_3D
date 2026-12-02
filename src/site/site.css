@@ -121,7 +121,6 @@ main {
 .dom-host,
 .card-ctx,
 .status,
-.level,
 .row-k,
 .slashes {
   font-family: var(--font-mono);
@@ -301,6 +300,14 @@ main {
   color: var(--text-2);
   font-size: clamp(18px, 1.6vw, 22px);
   line-height: 1.45;
+}
+
+.hero-line {
+  max-width: 40ch;
+  margin: 14px 0 0;
+  color: var(--text-3);
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .hero-rack {
@@ -789,32 +796,115 @@ main {
   font-size: 16px;
 }
 
+.skill-name {
+  font-weight: 600;
+}
+
 .skill small {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* compétence → projets : la preuve, en un clic */
+.used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+  font: 13px/1.5 var(--font-mono);
+}
+.used a {
+  color: var(--accent);
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+.used a::before {
+  content: '→ ';
+}
+
+/* ── fiche projet : faits rapides ────────────────────────── */
+.pfacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1px;
+  margin: 0 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pfacts div {
+  padding: 10px 14px;
+  background: var(--bg-1);
+}
+.pfacts dt {
+  color: var(--text-3);
+  font: 12px/1.4 var(--font-mono);
+}
+.pfacts dd {
+  margin: 2px 0 0;
+  color: var(--text);
+}
+
+/* ── projets plus anciens : une ligne chacun ────────────── */
+.old {
+  margin-top: 56px;
+}
+.old-title {
+  margin: 0 0 8px;
+  color: var(--text-3);
+  font: 500 13px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.old-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.old-item {
+  display: grid;
+  gap: 4px 24px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.old-item:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.old-item .card-meta {
+  margin: 0;
   color: var(--text-3);
   font-size: 13px;
 }
-
-.level {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--text-3);
-  font-size: 12px;
-  white-space: nowrap;
+.old-item .card-title {
+  margin: 0;
+  font-size: 19px;
 }
-.level .dot {
-  width: 7px;
-  height: 7px;
-  box-shadow: none;
+.old-item .card-tag {
+  margin: 0;
+  color: var(--text-2);
 }
-.level-solide .dot {
-  --c: var(--ok);
+.old-item .tags {
+  display: none;
 }
-.level-pratique .dot {
-  --c: var(--info);
+.old-item .card-open {
+  margin-top: 6px;
+  min-height: 40px;
 }
-.level-apprentissage .dot {
-  --c: var(--warn);
+@media (min-width: 900px) {
+  .old-item {
+    grid-template-columns: 220px minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .old-item .card-meta {
+    grid-row: 1 / span 2;
+  }
+  .old-item .card-open {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
 }
 
 /* ── à propos ────────────────────────────────────────────── */
@@ -870,6 +960,51 @@ main {
   margin: 0;
 }
 
+/* ── parcours ────────────────────────────────────────────── */
+.path {
+  grid-column: 1 / -1;
+  margin-top: 56px;
+}
+.path-title {
+  margin: 0 0 8px;
+  color: var(--text-3);
+  font: 500 13px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.path-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.path-step {
+  display: grid;
+  gap: 4px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.path-step p {
+  margin: 0;
+}
+.path-when {
+  color: var(--accent);
+  font: 14px/1.6 var(--font-mono);
+}
+.path-formation .path-when {
+  color: var(--info);
+}
+.path-text {
+  max-width: 70ch;
+  margin-top: 4px !important;
+  color: var(--text-2);
+  font-size: 15px;
+}
+@media (min-width: 700px) {
+  .path-step {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+
 /* ── contact ─────────────────────────────────────────────── */
 .contact {
   display: grid;
@@ -892,12 +1027,16 @@ main {
 }
 
 .mail a {
-  font-size: clamp(24px, 3vw, 38px);
+  font-size: clamp(21px, 2.5vw, 34px);
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   text-decoration-color: var(--accent);
   text-decoration-thickness: 2px;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.mail .nw {
+  white-space: nowrap;
 }
 .mail a:hover {
   color: var(--accent);
@@ -1331,6 +1470,7 @@ main {
 /* hero : le nom monte, la baie s'allume */
 .js:not(.rm) .hero-name,
 .js:not(.rm) .hero-role,
+.js:not(.rm) .hero-line,
 .js:not(.rm) .hero .kicker {
   animation: rise 1s var(--ease) both;
 }
@@ -1342,6 +1482,9 @@ main {
 }
 .js:not(.rm) .hero-role {
   animation-delay: 0.3s;
+}
+.js:not(.rm) .hero-line {
+  animation-delay: 0.42s;
 }
 .js:not(.rm) .hero-rack {
   animation: fade 1.6s ease 0.2s both;

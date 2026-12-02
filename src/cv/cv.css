@@ -169,8 +169,76 @@
   text-transform: uppercase;
 }
 
-.cv-dash {
+.cv-role {
+  margin: -12px 0 20px;
+  color: var(--amber-2);
+}
+
+.cv-h {
+  margin: 4px 0 12px;
+  font: 700 15px/1.4 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cv-h::before {
+  content: '## ';
   color: var(--amber-3);
+}
+
+.cv-steps,
+.cv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-steps li {
+  display: grid;
+  gap: 2px 20px;
+  padding: 8px 0;
+  border-top: 1px dashed color-mix(in srgb, var(--amber-3) 50%, transparent);
+}
+
+@media (min-width: 36em) {
+  .cv-steps li {
+    grid-template-columns: 140px 1fr;
+  }
+}
+
+.cv-when,
+.cv-what,
+.cv-text {
+  margin: 0;
+}
+
+.cv-when,
+.cv-text,
+.cv-page .dim {
+  color: var(--amber-2);
+}
+
+.cv-list li {
+  padding: 4px 0;
+}
+
+.cv-list li::before {
+  content: '▸ ';
+  color: var(--amber-3);
+}
+
+.cv-skills {
+  gap: 10px;
+}
+
+.cv-info.cv-skills dt::after {
+  content: '';
+}
+
+@media (min-width: 36em) {
+  .cv-info.cv-skills div {
+    grid-template-columns: 200px 1fr;
+  }
 }
 
 .cv-page .tl,
@@ -229,7 +297,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 32px 0 8px;
+  margin: 24px 0 8px;
+}
+
+.cv-act:not(:has(:not([hidden]))) {
+  display: none;
+}
+
+.cv-page .tl {
+  margin-top: 32px;
+}
+
+button.cv-btn {
+  font: inherit;
+  cursor: pointer;
 }
 
 .cv-btn {
@@ -354,10 +435,20 @@
   }
 
   .cv-hd,
+  .cv-ft,
+  .cv-act,
   .crt-banner,
-  .tl-end,
+  .tl,
   .skip-link {
     display: none;
+  }
+
+  .cv-page {
+    font-size: 11pt;
+  }
+
+  .cv-steps li {
+    break-inside: avoid;
   }
 
   .crt,

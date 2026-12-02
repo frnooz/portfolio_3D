@@ -383,6 +383,17 @@ kbd {
   color: var(--text-3);
   font-size: 12px;
 }
+.pl-skills .pl-note,
+.pl-skills .pl-used {
+  flex-basis: 100%;
+  line-height: 1.45;
+}
+.pl-skills .pl-used {
+  color: var(--info);
+}
+.pl-skills li > span > .led {
+  margin-right: 8px;
+}
 
 .pl-facts {
   display: grid;
