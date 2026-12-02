@@ -140,7 +140,16 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     if (e.target === dlg || (e.target as Element).closest('.sheet-close')) close();
   });
   for (const b of $$<HTMLButtonElement>('[data-open]')) b.addEventListener('click', () => open(b.dataset.open!, b));
-  // lien direct vers un projet (#ubertaxi) : on ouvre sa fiche
+  // compétences → projet : le lien ouvre directement la fiche
+  for (const l of $$<HTMLAnchorElement>('[data-sheet]')) {
+    l.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      open(l.dataset.sheet!, l);
+    });
+  }
+  // lien direct vers un projet (#scanopy) : on ouvre sa fiche
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash && $(`[data-open="${CSS.escape(hash)}"]`)) open(hash, $(`[data-open="${CSS.escape(hash)}"]`));
 }

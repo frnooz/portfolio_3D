@@ -30,7 +30,7 @@ export const persoItems: PersoItem[] = [
     body: [
       'Je suis en alternance au service SI de Saint Jean.',
       'Ici, on refroidit les serveurs à 18 °C. Les ravioles, elles, se servent bien chaudes.',
-      'Le projet d’alternance est rangé dans la baie A-02.',
+      'Mon stage et mon alternance sont rangés dans les deux premières baies de l’allée A.',
     ],
   },
   {

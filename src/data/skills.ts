@@ -2,66 +2,58 @@ import type { SkillDomain } from './types';
 
 /**
  * COMPÉTENCES — un domaine = une baie dans l'allée « Compétences ».
- * Chaque compétence = un serveur (1U) dans la baie. Ses LEDs dépendent du niveau :
- *   solide → vert · pratique → cyan · apprentissage → ambre
- *
- * ⚠️ Listes indicatives à ajuster selon ton vrai profil.
+ * Chaque compétence = un serveur (1U) dans la baie, avec l'endroit où je l'ai utilisée
+ * et les projets liés (ids de `projects.ts`) : pas de jauge, des preuves.
  */
 export const skillDomains: SkillDomain[] = [
   {
     id: 'reseau',
-    title: 'Réseau',
+    title: 'Réseau & infra',
     hostname: 'core-net-01',
     color: '#39e58c',
-    summary: 'Concevoir, configurer et dépanner des infrastructures réseau, du câble au routage.',
+    summary: 'Concevoir, segmenter, filtrer et superviser des réseaux, et les machines qui tournent dessus.',
     skills: [
-      { name: 'TCP/IP, adressage & subnetting', level: 'solide' },
-      { name: 'Switching & VLAN', level: 'solide' },
-      { name: 'Routage (statique, OSPF)', level: 'pratique' },
-      { name: 'Équipements Cisco (IOS)', level: 'pratique' },
-      { name: 'Pare-feu & filtrage', level: 'pratique' },
-      { name: 'VPN (IPsec, WireGuard)', level: 'pratique' },
-      { name: 'Analyse de trames (Wireshark)', level: 'solide' },
-      { name: 'BGP', level: 'apprentissage' },
-    ],
-  },
-  {
-    id: 'cloud',
-    title: 'Cloud',
-    hostname: 'cloud-ctl-01',
-    color: '#5ce1ff',
-    summary: 'Conteneuriser, orchestrer et automatiser des déploiements reproductibles.',
-    skills: [
-      { name: 'Docker & Compose', level: 'solide' },
-      { name: 'Kubernetes', level: 'pratique' },
-      { name: 'Virtualisation (Proxmox)', level: 'pratique' },
-      { name: 'Ansible', level: 'pratique' },
-      { name: 'CI/CD (GitLab CI, GitHub Actions)', level: 'pratique' },
-      { name: 'Supervision (Prometheus, Grafana)', level: 'apprentissage' },
-      { name: 'Terraform', level: 'apprentissage' },
-      { name: 'Cloud public (AWS / Azure)', level: 'apprentissage' },
+      { name: 'VLAN', note: 'Quatre VLANs segmentés (DMZ, Serveurs, Admin, LAN) dans l’infra Proxmox, et supervision SNMP multi-VLAN en stage.', projects: ['proxmox-opnsense', 'scanopy'] },
+      { name: 'Routage', note: 'Routage inter-VLAN, NAT et redirections de ports sur routeur Cisco, trois routeurs virtuels sous OpenStack, OSPF en cours.', projects: ['proxmox-opnsense', 'openstack'] },
+      { name: 'Cisco IOS', note: 'Configuration en ligne de commande : interfaces, routage inter-VLAN, NAT.', projects: ['proxmox-opnsense', 'packet-tracer'] },
+      { name: 'OPNsense', note: 'Firewall entre VLANs : matrice des flux, règles par interface, NAT et redirections vers la DMZ.', projects: ['proxmox-opnsense'] },
+      { name: 'Proxmox', note: 'Cluster haute disponibilité sur deux serveurs DELL, ZFS RAIDZ-1, stockage iSCSI partagé, conteneurs LXC.', projects: ['proxmox-opnsense'] },
+      { name: 'OpenStack', note: 'Réseau virtuel multi-segments : trois routeurs, groupes de sécurité, services DNS, FTP et web.', projects: ['openstack'] },
+      { name: 'VMware', note: 'VM vSphere qui héberge Scanopy, déployée pendant mon stage chez Saint-Jean.', projects: ['scanopy'] },
+      { name: 'Linux', note: 'Serveurs Rocky Linux 9 : DNS, FTP, Apache, Nextcloud, conteneurs LXC.', projects: ['openstack', 'proxmox-opnsense'] },
+      { name: 'DNS', note: 'dnsmasq sous OpenStack, Bind9 en double vue (redirecteur et autoritaire) sous Proxmox.', projects: ['openstack', 'proxmox-opnsense'] },
+      { name: 'Active Directory', note: 'Contrôleur de domaine Windows Server 2022 et postes Windows 10 intégrés au domaine.', projects: ['proxmox-opnsense'] },
+      { name: 'SNMP', note: 'SNMP activé sur des switches Huawei et Extreme pour remonter les équipements dans Scanopy.', projects: ['scanopy'] },
+      { name: 'Supervision', note: 'Prometheus, Node Exporter et Grafana pour surveiller les ressources des serveurs.', projects: ['openstack'] },
+      { name: 'Nmap', note: 'Scans Nmap et ARP-scan avant chaque ajout de sous-réseau dans Scanopy.', projects: ['scanopy'] },
     ],
   },
   {
     id: 'dev',
-    title: 'Dev',
+    title: 'Dev & automatisation',
     hostname: 'dev-build-01',
     color: '#ffb020',
-    summary: 'Écrire le code qui fait tourner, relie et automatise le tout.',
+    summary: 'Écrire le code qui automatise, relie et fait tourner le reste.',
     skills: [
-      { name: 'Linux & Bash', level: 'solide' },
-      { name: 'Python', level: 'solide' },
-      { name: 'Git', level: 'solide' },
-      { name: 'JavaScript / TypeScript', level: 'pratique' },
-      { name: 'API REST', level: 'pratique' },
-      { name: 'SQL', level: 'pratique' },
-      { name: 'Three.js', level: 'apprentissage', note: 'Ce site, par exemple.' },
+      { name: 'Python', note: 'Lecture de CSV, tri chronologique, export Markdown et calendrier PNG avec matplotlib.', projects: ['vacataires'] },
+      { name: 'Java', note: 'Serveur de chat multi-clients et client JavaFX qui échangent en JSON.', projects: ['chat-java'] },
+      { name: 'PowerShell', note: 'Clonage de VMs et déploiement de 10 postes via l’API REST Proxmox, plus une appli WPF.', projects: ['proxmox-opnsense'] },
+      { name: 'Bash', note: 'Scripts et administration Linux en ligne de commande.' },
+      { name: 'Docker', note: 'Scanopy déployé en Docker Compose sur une VM VMware.', projects: ['scanopy'] },
+      { name: 'Git', note: 'Une branche par fonctionnalité sur la SAÉ 302, versionnage dès le premier jour.', projects: ['chat-java'] },
+    ],
+  },
+  {
+    id: 'methode',
+    title: 'Sécurité & méthodes',
+    hostname: 'ops-desk-01',
+    color: '#5ce1ff',
+    summary: 'Ce qui fait qu’une infra tient dans le temps : sécurité, support et documentation.',
+    skills: [
+      { name: 'Hygiène IT', note: 'MOOC SecNumacadémie de l’ANSSI : hygiène et sécurité informatique.', projects: ['ransomwares'] },
+      { name: 'Support IT', note: 'Support utilisateur et tickets Gestsup au service informatique de Saint-Jean.', projects: ['scanopy'] },
+      { name: 'Documentation', note: 'Procédure de déploiement de Scanopy rédigée dans BookStack pour que l’équipe puisse la reprendre.', projects: ['scanopy'] },
+      { name: 'Anglais B1-B2', note: 'Lecture de documentation technique et échanges à l’oral.' },
     ],
   },
 ];
-
-export const levelLabel: Record<string, string> = {
-  solide: 'Solide',
-  pratique: 'En pratique',
-  apprentissage: 'En apprentissage',
-};

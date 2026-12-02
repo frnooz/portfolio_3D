@@ -52,9 +52,9 @@ Tout le contenu vit dans `src/data/` — **ni la page 2D ni la scène 3D ne se t
 
 | Fichier | Contenu |
 | --- | --- |
-| `src/data/projects.ts` | Une entrée = une carte projet (2D) et une baie dans la salle (3D). |
-| `src/data/skills.ts` | Un domaine = une colonne (2D) / une baie (3D) ; une compétence = une ligne avec son niveau. |
-| `src/data/profile.ts` | Hero, À propos, contact, CV. |
+| `src/data/projects.ts` | Une entrée = une carte projet (2D) et une baie dans la salle (3D). `archived: true` : listé dans « Plus anciens » (2D), sans baie. |
+| `src/data/skills.ts` | Un domaine = une colonne (2D) / une baie (3D) ; une compétence = une ligne avec l'endroit où je m'en suis servi et les projets liés (pas de jauge). |
+| `src/data/profile.ts` | Hero, À propos, parcours, contact, CV. |
 | `src/data/perso.ts` | Le coin perso de la salle 3D : textes des panneaux (Saint Jean, escalade, guitare, Gris Poil). |
 
 ```ts
@@ -62,14 +62,19 @@ Tout le contenu vit dans `src/data/` — **ni la page 2D ni la scène 3D ne se t
 {
   id: 'mon-projet',               // ancre de la fiche : /#mon-projet (2D) et /3d/#mon-projet
   title: 'Mon projet',
+  short: 'Mon projet',            // nom court : liens depuis les compétences, étiquettes 3D
   status: 'online',               // 'online' (LED verte) | 'building' (ambre) | 'slot' (baie vide)
   hostname: 'mon-projet-prod-01', // affiché dans l'écran de la carte
   tagline: 'Une phrase d’accroche.',
   description: 'Paragraphe 1.\n\nParagraphe 2.',
   context: 'SAE / alternance / perso',
   year: '2026',
+  facts: [{ label: 'Durée', value: '40 h' }, { label: 'Rôle', value: 'Dev' }],
+  sections: [                     // rubriques de la fiche ; une rubrique vide est masquée
+    { title: 'Le contexte', body: '…' },
+    { title: 'Ce que j’ai fait', list: ['…', '…'] },
+  ],
   stack: ['Docker', 'Kubernetes'],
-  highlights: ['Point clé 1', 'Point clé 2'],
   links: [{ label: 'Code source', url: 'https://github.com/…', kind: 'github' }],
   cover: 'projets/mon-projet.webp', // optionnel : capture dans public/projets/, format ~16:10
   coverAlt: 'Écran d’accueil de Mon projet',
@@ -78,16 +83,19 @@ Tout le contenu vit dans `src/data/` — **ni la page 2D ni la scène 3D ne se t
 
 Sans `cover`, l'écran de la carte affiche un terminal généré depuis les données (hostname,
 statut, stack). Les emplacements `slot` sont regroupés en une seule carte « N emplacements libres ».
-Le CV est un simple fichier : remplace `public/cv/CV-Noah-Guglielmino.pdf` (son poids est relu au build).
 
-### À compléter (placeholders actuels)
+**Le CV** (`/cv/`) est généré en HTML depuis `profile.ts`, `projects.ts` et `skills.ts` : lisible,
+indexable et imprimable (bouton « Imprimer / PDF »). Pour proposer aussi un PDF, dépose-le dans
+`public/cv/` et renseigne `cvPdf` dans `profile.ts` : les boutons « Télécharger » apparaissent tout seuls.
 
-- [ ] Textes, stack et liens d'**UbeRTaxi** et du **projet d'alternance** (`projects.ts`)
-- [ ] Les 3 emplacements « Projet à venir » (passe-les en `online` quand ils existent)
-- [ ] Niveaux de compétences (`skills.ts`) — listes indicatives
-- [ ] Paragraphe « ce que je cherche », lien **LinkedIn**, **e-mail** (`profile.ts`)
-- [ ] Le vrai **CV** en PDF (`public/cv/`, le fichier actuel fait 1 Ko)
+**Rien de confidentiel** : pas de ville, d'adresse, de téléphone, d'adresses IP ni de configuration
+de l'entreprise dans `src/data/`.
+
+### À compléter
+
+- [ ] Fiches d'**UbeRTaxi** et de l'**alternance** quand les projets avancent (`projects.ts`)
 - [ ] Les **captures** des projets (`cover` dans `projects.ts`, fichiers dans `public/projets/`)
+- [ ] Un **CV PDF** à jour (optionnel, voir plus haut)
 
 ## Structure
 
@@ -121,9 +129,9 @@ pas par des effets.
 | Navigation | Pilule flottante, liens en commentaires de code (`// projets`), bouton « 3D → ». Section courante surlignée. |
 | Hero | Le nom seul, une ligne de rôle, une baie de serveurs illustrée en SVG dont les LEDs clignotent. |
 | Projets | Cartes arrondies, deux par ligne : un écran (capture ou terminal), statut écrit, stack. « Voir le projet » ouvre la fiche complète dans un `<dialog>`. |
-| Compétences | Trois colonnes (Réseau, Cloud, Dev), chaque compétence avec son niveau en toutes lettres. |
-| À propos | Le texte du profil et les infos clés. |
-| Contact | L'e-mail en grand (+ bouton copier), GitHub, LinkedIn, CV. |
+| Compétences | Trois colonnes (Réseau & infra, Dev & automatisation, Sécurité & méthodes) : chaque compétence dit où elle a servi, et ses liens ouvrent la fiche du projet. |
+| À propos | Le texte du profil, les infos clés et le parcours. |
+| Contact | L'e-mail en grand (+ bouton copier), GitHub, CV. |
 | Sas | « Envie de voir la salle ? » : une porte qui s'entrouvre au survol et s'ouvre au clic vers `./3d/?choix=3d`. |
 
 **Animations (volontairement peu nombreuses).**
@@ -158,7 +166,7 @@ Tout est en CSS, plus un `IntersectionObserver` ; aucune librairie. Avec `prefer
 | Ping | `Espace` | — |
 
 Approche une baie : elle s'ouvre, ses serveurs glissent hors des rails et le panneau apparaît.
-Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#ubertaxi`)… et une commande à ne pas taper.
+Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#scanopy`)… et une commande à ne pas taper.
 
 ### L'appart (coin perso)
 

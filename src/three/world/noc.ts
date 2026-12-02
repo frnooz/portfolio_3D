@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { profile } from '../../data/profile';
-import { projects } from '../../data/projects';
+import { racked as projects } from '../../data/projects';
 import { FONT_DISPLAY, FONT_MONO, ScreenTexture } from '../core/screen';
 import { NOC } from './layout';
 import { bakeMerge } from '../core/geometry';
@@ -131,7 +131,7 @@ function drawTopology(): (g: CanvasRenderingContext2D, t: number, w: number, h: 
       l: p.hostname.split('-')[0],
     })),
     { x: 0.3, y: 0.82, c: GREEN, l: 'net' },
-    { x: 0.5, y: 0.82, c: CYAN, l: 'cloud' },
+    { x: 0.5, y: 0.82, c: CYAN, l: 'ops' },
     { x: 0.7, y: 0.82, c: AMBER, l: 'dev' },
   ];
   const links = nodes.slice(1).map((_, i) => [0, i + 1]);

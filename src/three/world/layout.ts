@@ -1,7 +1,7 @@
-import { projects } from '../../data/projects';
+import { racked as projects } from '../../data/projects';
 import { skillDomains } from '../../data/skills';
 import { persoItems, type PersoId, type PersoItem } from '../../data/perso';
-import type { Project, ProjectStatus, SkillDomain, SkillLevel } from '../../data/types';
+import type { Project, ProjectStatus, SkillDomain } from '../../data/types';
 import { hashString, rng } from '../core/math';
 
 /**
@@ -115,11 +115,6 @@ const STATUS_COLOR: Record<string, string> = {
   filler: '#2f6f8a',
 };
 
-export const LEVEL_COLOR: Record<SkillLevel, string> = {
-  solide: '#39e58c',
-  pratique: '#5ce1ff',
-  apprentissage: '#ffb020',
-};
 
 /** Remplit une baie avec un mélange crédible de serveurs. */
 function fillUnits(seed: number, density: number, led: string): Unit[] {
@@ -162,7 +157,7 @@ export function buildLayout(): Layout {
   const projHalf = ((n - 1) / 2) * PROJECT_SPACING + RACK.w / 2;
   const skillHalf = ((skillDomains.length - 1) / 2) * SKILL_SPACING + RACK.w / 2;
   const coreHalf = Math.max(projHalf, skillHalf);
-  const fillers = 2;
+  const fillers = n > 5 ? 1 : 2;
   const rowHalf = coreHalf + fillers * FILLER_SPACING;
 
   projects.forEach((p, i) => {
@@ -182,7 +177,7 @@ export function buildLayout(): Layout {
       status: p.status, color: STATUS_COLOR[p.status], itemId: p.id, code, units,
     });
     items.push({
-      id: p.id, kind: 'project', code, label: p.title,
+      id: p.id, kind: 'project', code, label: p.short ?? p.title,
       x, z: PROJECT_ROW_Z + RACK.d / 2 + 1.05, fx: x, fz: PROJECT_ROW_Z,
       rackIndex: index, project: p,
     });
@@ -210,15 +205,15 @@ export function buildLayout(): Layout {
   skillDomains.forEach((d, i) => {
     const x = (i - (m - 1) / 2) * SKILL_SPACING;
     const code = `B-${String(i + 1).padStart(2, '0')}`;
-    const style: UnitStyle = d.id === 'reseau' ? 2 : d.id === 'cloud' ? 1 : 0;
+    const style: UnitStyle = d.id === 'reseau' ? 2 : d.id === 'methode' ? 1 : 0;
     const units: Unit[] = [];
     let y = RACK_INNER_BOTTOM + U * 3 + 0.01;
     const per = Math.min(2, (RACK_INNER_TOP - y) / Math.max(1, d.skills.length) / U - 0.05);
     const h = U * Math.max(1, Math.floor(per));
     units.push({ y: RACK_INNER_BOTTOM, h: U * 3, style: 4, led: '#5ce1ff', slides: false });
-    for (const s of d.skills) {
+    for (const _skill of d.skills) {
       if (y + h > RACK_INNER_TOP) break;
-      units.push({ y, h, style, led: LEVEL_COLOR[s.level], slides: true });
+      units.push({ y, h, style, led: d.color, slides: true });
       y += h + 0.006;
     }
     const index = racks.length;
