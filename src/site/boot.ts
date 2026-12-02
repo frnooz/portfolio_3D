@@ -1,11 +1,13 @@
 /**
  * Page 2D — un seul petit script, sans librairie.
  * La page est complète sans lui ; il ajoute :
- *  - l'apparition douce des blocs au scroll (jamais en animations réduites)
- *  - la fiche projet en <dialog> natif
+ *  - le déclenchement du motion design (classe `.in` quand un bloc entre à l'écran)
+ *  - la graisse du nom qui suit le pointeur (police variable)
+ *  - la fiche projet en <dialog> natif (étude de cas), avec lien direct /#id
  *  - la copie de l'e-mail (annoncée aux lecteurs d'écran)
- *  - la section courante dans la navigation
- *  - la porte du sas (et son repli sans WebGL 2)
+ *  - la section courante dans la navigation (soulignement)
+ *  - le sas vers la 3D (store à lamelles) et son repli sans WebGL 2
+ * Toute l'animation est en CSS ; en reduced-motion, rien ne bouge et rien n'est caché.
  */
 import '../styles/tokens.css';
 import './site.css';
@@ -16,32 +18,71 @@ const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
 
-// ── apparition au scroll ──────────────────────────────────────────────────
+// ── motion : chaque bloc s'anime une fois, quand il entre à l'écran ───────
 {
-  const items = $$('.reveal, .card');
-  // décalage léger entre les cartes d'une même rangée
-  $$('.cards > .card').forEach((c, i) => c.style.setProperty('--delay', `${(i % 2) * 0.08}s`));
+  const items = $$('[data-m]');
+  const reveal = (el: Element) => el.classList.add('in');
   if (reduced() || !('IntersectionObserver' in window)) {
-    items.forEach((el) => el.classList.add('in'));
+    items.forEach(reveal);
   } else {
     const io = new IntersectionObserver(
       (entries) => {
         for (const en of entries) {
           if (!en.isIntersecting) continue;
-          en.target.classList.add('in');
+          reveal(en.target);
           io.unobserve(en.target);
         }
       },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.05 },
     );
     items.forEach((el) => io.observe(el));
+    // filet de sécurité : rien ne reste masqué à l'impression
+    window.addEventListener('beforeprint', () => items.forEach(reveal));
   }
 }
 
-// ── WCAG 2.2.2 : les LEDs clignotent 5 s puis se figent ──────────────────
-window.setTimeout(() => root.classList.add('still'), 5000);
+// ── le nom : la graisse suit le pointeur (Space Grotesk variable, 500 → 700) ─
+{
+  const name = $('.hero-name');
+  const chars = name ? $$<HTMLSpanElement>('.ch', name) : [];
+  const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (name && chars.length && fine && !reduced()) {
+    let centers: { x: number; y: number }[] = [];
+    let px = 0;
+    let py = 0;
+    let raf = 0;
+    const measure = () => {
+      centers = chars.map((c) => {
+        const r = c.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+    };
+    const paint = () => {
+      raf = 0;
+      chars.forEach((c, i) => {
+        const d = Math.hypot(px - centers[i].x, (py - centers[i].y) * 1.4);
+        const k = Math.max(0, 1 - d / 260);
+        c.style.fontWeight = String(Math.round(500 + 200 * k * k));
+      });
+    };
+    name.addEventListener('pointerenter', measure);
+    name.addEventListener('pointermove', (e) => {
+      px = e.clientX;
+      py = e.clientY;
+      if (!centers.length) measure();
+      if (!raf) raf = requestAnimationFrame(paint);
+    });
+    name.addEventListener('pointerleave', () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      chars.forEach((c) => (c.style.fontWeight = ''));
+      centers = [];
+    });
+    window.addEventListener('scroll', () => (centers = []), { passive: true });
+  }
+}
 
-// ── section courante dans la pilule ───────────────────────────────────────
+// ── section courante dans la navigation ───────────────────────────────────
 {
   const links = $$<HTMLAnchorElement>('[data-nav]');
   const io = new IntersectionObserver(
@@ -92,6 +133,15 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     try {
       await navigator.clipboard.writeText(value);
       toast(`Adresse copiée : ${value}`);
+      const label = btn.firstChild;
+      if (label?.nodeType === Node.TEXT_NODE) {
+        label.textContent = 'Copié ✓';
+        btn.classList.add('done');
+        window.setTimeout(() => {
+          label.textContent = 'Copier';
+          btn.classList.toggle('done', false);
+        }, 2000);
+      }
     } catch {
       const link = btn.parentElement?.querySelector('a');
       if (link) window.getSelection()?.selectAllChildren(link);
@@ -100,61 +150,80 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
   });
 }
 
-// ── fiche projet (dialog natif : focus piégé, Échap, retour du focus) ─────
+// ── fiche projet : une étude de cas dans un panneau (dialog natif) ────────
 {
   const dlg = document.createElement('dialog');
   dlg.className = 'sheet';
   dlg.setAttribute('aria-labelledby', 'sheet-title');
   dlg.innerHTML = `<div class="sheet-in">
-    <div class="sheet-head"><div><p class="card-meta"></p><h2 id="sheet-title" tabindex="-1"></h2></div>
-    <button class="sheet-close" type="button"><span class="sr-only">Fermer la fiche</span><span aria-hidden="true">×</span></button></div>
+    <div class="sheet-bar"><p class="meta sheet-kicker"></p>
+    <button class="sheet-close" type="button">Fermer<span class="sr-only"> la fiche</span></button></div>
+    <h2 id="sheet-title" tabindex="-1"></h2>
+    <p class="cs-tag"></p>
     <div class="sheet-body"></div></div>`;
   document.body.append(dlg);
   const title = $('#sheet-title', dlg)!;
-  const meta = $('.card-meta', dlg)!;
+  const kicker = $('.sheet-kicker', dlg)!;
+  const tag = $('.cs-tag', dlg)!;
   const body = $('.sheet-body', dlg)!;
   let trigger: HTMLElement | null = null;
 
   const open = (id: string, from: HTMLElement | null) => {
-    const card = document.getElementById(id);
-    if (!card) return;
+    const entry = document.getElementById(id);
+    if (!entry) return;
     trigger = from;
-    meta.replaceChildren(...$$('.card-meta > *', card).map((n) => n.cloneNode(true)));
-    title.textContent = $('.card-title', card)?.textContent ?? '';
-    body.replaceChildren(
-      ...['.card-tag', '.card-ctx', '.tags', '.card-detail']
-        .map((s) => $(s, card))
-        .filter((n): n is HTMLElement => !!n)
-        .map((n) => n.cloneNode(true)),
-    );
+    title.textContent = $('.entry-title-text', entry)?.textContent ?? '';
+    kicker.textContent = $('.cs-kicker', entry)?.textContent ?? '';
+    tag.textContent = $('.cs-tag', entry)?.textContent ?? '';
+    const cs = $('[data-sheet-body]', entry)?.cloneNode(true) as HTMLElement | undefined;
+    // cascade d'apparition dans la fiche
+    if (cs) [...cs.children].forEach((c, k) => (c as HTMLElement).style.setProperty('--k', String(k)));
+    body.replaceChildren(...(cs ? [cs] : []));
+    dlg.classList.toggle('closing', false);
     dlg.showModal();
+    dlg.scrollTop = 0;
     title.focus();
     history.replaceState(null, '', `#${id}`);
   };
-  const close = () => dlg.close();
   dlg.addEventListener('close', () => {
     history.replaceState(null, '', location.pathname + location.search);
     trigger?.focus();
+  });
+  // fermeture animée (bouton, clic sur le fond, Échap)
+  const close = () => {
+    if (!dlg.open || dlg.classList.contains('closing')) return;
+    if (reduced()) return dlg.close();
+    dlg.classList.add('closing');
+    window.setTimeout(() => {
+      dlg.close();
+      dlg.classList.toggle('closing', false);
+    }, 270);
+  };
+  dlg.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
   });
   dlg.addEventListener('click', (e) => {
     if (e.target === dlg || (e.target as Element).closest('.sheet-close')) close();
   });
   for (const b of $$<HTMLButtonElement>('[data-open]')) b.addEventListener('click', () => open(b.dataset.open!, b));
-  // compétences → projet : le lien ouvre directement la fiche
+  // compétence → projet : le lien ouvre directement la fiche
   for (const l of $$<HTMLAnchorElement>('[data-sheet]')) {
     l.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       e.stopPropagation();
+      if (dlg.open) dlg.close();
       open(l.dataset.sheet!, l);
     });
   }
-  // lien direct vers un projet (#scanopy) : on ouvre sa fiche
+  // lien direct vers un projet (/#scanopy) : on ouvre sa fiche
   const hash = decodeURIComponent(location.hash.slice(1));
-  if (hash && $(`[data-open="${CSS.escape(hash)}"]`)) open(hash, $(`[data-open="${CSS.escape(hash)}"]`));
+  const btn = hash ? $<HTMLButtonElement>(`[data-open="${CSS.escape(hash)}"]`) : null;
+  if (btn) open(hash, btn);
 }
 
-// ── WebGL 2 et porte du sas ───────────────────────────────────────────────
+// ── WebGL 2 et sas vers la 3D ─────────────────────────────────────────────
 {
   const door = $<HTMLAnchorElement>('.door');
   const idle = (cb: () => void) =>
@@ -165,18 +234,17 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     door?.removeAttribute('href'); // plus un lien : ni focus, ni lien mort
   });
 
-  door?.addEventListener('click', (e) => {
-    if (reduced() || e.metaKey || e.ctrlKey || e.shiftKey || !door.href) return;
-    e.preventDefault();
-    door.classList.add('opening');
-    window.setTimeout(() => document.body.classList.add('leaving'), 420);
-    window.setTimeout(() => (location.href = door.href), 800);
-  });
-  // retour arrière depuis la 3D (bfcache) : on referme la porte
-  window.addEventListener('pageshow', () => {
-    door?.classList.remove('opening');
-    document.body.classList.remove('leaving');
-  });
+  // le sas se referme sur la page, puis on entre
+  for (const a of $$<HTMLAnchorElement>('a[href^="./3d/"]')) {
+    a.addEventListener('click', (e) => {
+      if (reduced() || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || !a.href) return;
+      e.preventDefault();
+      document.body.classList.add('leaving');
+      window.setTimeout(() => (location.href = a.href), 760);
+    });
+  }
+  // retour arrière depuis la 3D (bfcache) : on rouvre
+  window.addEventListener('pageshow', () => document.body.classList.remove('leaving'));
 
   const notice = $('#notice');
   if (notice && new URLSearchParams(location.search).get('raison') === 'webgl') {

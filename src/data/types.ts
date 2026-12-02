@@ -26,6 +26,9 @@ export interface ProjectSection {
   list?: string[];
 }
 
+/** Figure de la fiche (page 2D) : une composition de lignes, une par projet. */
+export type FigureKind = 'rack' | 'radar' | 'route' | 'twin' | 'pair' | 'tiers' | 'grid';
+
 export interface Project {
   /** Identifiant unique, utilisé dans l'URL (ex : `#scanopy`). Minuscules, sans espace. */
   id: string;
@@ -61,6 +64,10 @@ export interface Project {
   cover?: string;
   /** Texte alternatif de la capture (obligatoire si `cover` est renseigné). */
   coverAlt?: string;
+  /** Figure tramée affichée sans capture (page 2D). */
+  figure?: FigureKind;
+  /** Légende de la figure (« FIG. 02 — … »). */
+  figureCaption?: string;
 }
 
 export interface Skill {

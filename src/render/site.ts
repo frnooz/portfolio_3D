@@ -1,39 +1,40 @@
 /**
- * Rendu statique de la page 2D (`/`).
+ * Rendu statique de la page 2D (`/`) — direction « DC-01 — Technical Archive ».
+ * Une archive éditoriale : grille 12 colonnes, typographie, filets de 1 px, figures tramées.
  * Toute la page est générée ici depuis `src/data/` : lisible et navigable sans JavaScript.
- * Le script (src/site/) n'ajoute que de petites interactions par-dessus ce HTML.
- *
- * Parti pris : une page courte et calme. Cinq blocs, chacun avec sa propre forme,
- * une seule couleur d'ambiance, et le thème datacenter porté par les détails
- * (baie illustrée, écrans, LEDs d'état, étiquettes d'inventaire), pas par des effets.
+ * Le thème datacenter reste en signature (figures, numérotation), le spectacle est réservé à la 3D.
  */
 import { profile } from '../data/profile.ts';
 import { archived, projects, racked } from '../data/projects.ts';
 import { skillDomains } from '../data/skills.ts';
 import type { Project, SkillDomain } from '../data/types.ts';
-import { STATUS, code, esc, ext, prettyUrl, stats, tidy } from './shared.ts';
+import { figure, figureDefs, heroFigure, sasFigure } from './figures.ts';
+import { esc, ext, pad2, prettyUrl, tidy } from './shared.ts';
 
 const paras = (s: string) =>
   s
     .split(/\n\s*\n/)
     .map((d) => `<p>${esc(d.trim())}</p>`)
     .join('');
+
 const titleOf = (id: string) => {
   const p = projects.find((x) => x.id === id);
   return p?.short ?? p?.title ?? id;
 };
-const safeColor = (c: string) => (/^#[0-9a-f]{3,8}$/i.test(c) ? c : 'currentColor');
 
-/** Styles dépendant des données (couleur de chaque domaine), injectés dans le <head>. */
+const fact = (label: string) => profile.facts.find((f) => f.label === label)?.value ?? '';
+
+/** Pas de styles dépendant des données : tout est dans site.css. */
 export function renderSiteHead(): string {
-  return `<style>${skillDomains.map((d) => `.dom-${esc(d.id)}{--dom:${safeColor(d.color)}}`).join('')}</style>`;
+  return '';
 }
 
 export function renderSite(): string {
   return tidy(
     [
+      figureDefs(),
       '<a class="skip-link" href="#contenu">Aller au contenu</a>',
-      renderNav(),
+      renderHeader(),
       '<main id="contenu" tabindex="-1">',
       renderHero(),
       renderProjects(),
@@ -44,282 +45,223 @@ export function renderSite(): string {
       '</main>',
       renderFooter(),
       '<div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>',
+      `<div class="wipe" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="--i:${k}"></i>`).join('')}</div>`,
     ].join('\n'),
   );
 }
 
-// ── navigation : une pilule flottante, items en commentaires de code ───────
-const NAV = [
-  ['projets', 'projets'],
-  ['competences', 'compétences'],
-  ['a-propos', 'à propos'],
-  ['contact', 'contact'],
+// ── en-tête : une ligne, du texte ───────────────────────────────────────────
+const SECTIONS = [
+  ['projets', 'Projets'],
+  ['competences', 'Compétences'],
+  ['a-propos', 'À propos'],
+  ['contact', 'Contact'],
+  ['acces', 'Salle 3D'],
 ] as const;
 
-function renderNav(): string {
+function renderHeader(): string {
   return `
-<header class="nav">
-  <nav class="pill" aria-label="Navigation principale">
-    <a class="pill-home" href="#top"><span class="sr-only">${esc(profile.name)} — haut de page</span><span aria-hidden="true">${esc(initials(profile.name))}</span></a>
-    <ul class="pill-links">
-      ${NAV.map(([id, label]) => `<li><a href="#${id}" data-nav="${id}"><span class="slashes" aria-hidden="true">//</span>${esc(label)}</a></li>`).join('')}
-    </ul>
-    <a class="pill-3d needs-webgl" href="./3d/?choix=3d">3D<span class="sr-only"> : la salle serveur</span><span class="arr" aria-hidden="true">→</span></a>
-  </nav>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#top">NG.<span class="sr-only"> ${esc(profile.name)}, haut de page</span></a>
+    <p class="top-meta meta">Portfolio — 2026</p>
+    <nav class="top-nav" aria-label="Navigation principale">
+      <ul>
+        <li><a href="#projets" data-nav="projets">Projets</a></li>
+        <li><a href="#a-propos" data-nav="a-propos">À propos</a></li>
+        <li><a href="#contact" data-nav="contact">Contact</a></li>
+        <li><a href="./cv/">CV<span class="arr" aria-hidden="true">↗</span></a></li>
+        <li class="needs-webgl"><a href="./3d/?choix=3d">3D<span class="sr-only"> : la salle serveur</span><span class="arr" aria-hidden="true">↗</span></a></li>
+      </ul>
+    </nav>
+  </div>
 </header>`;
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase();
-}
-
-// ── hero : le nom, une ligne, une baie illustrée ───────────────────────────
+// ── ouverture : le nom, une bande de métadonnées, un texte, une figure ─────
+/** Un mot, lettre par lettre (animation d'entrée + graisse qui suit le pointeur). */
+const letters = (word: string, from: number) =>
+  `<span class="w">${[...word].map((ch, i) => `<span class="ch" style="--i:${from + i}">${esc(ch)}</span>`).join('')}</span>`;
+const frame = (svg: string) => `<div class="fig-frame">${svg}</div>`;
 function renderHero(): string {
+  const strip = [profile.name, fact('Formation'), fact('École'), `Alternance ${profile.timeline[0]?.when ?? ''}`];
   return `
 <section id="top" class="hero" aria-labelledby="h-top">
-  <div class="hero-rack" aria-hidden="true">${rackSvg()}</div>
-  <div class="hero-text">
-    <p class="kicker"><span class="dot dot-ok" aria-hidden="true"></span>dc-01 · ${stats.online} service${stats.online > 1 ? 's' : ''} en ligne</p>
-    <h1 id="h-top" class="hero-name" tabindex="-1">${esc(profile.name)}</h1>
-    <p class="hero-role">${esc(profile.role)}</p>
-    <p class="hero-line">${esc(profile.headline)}</p>
-    <p id="notice" class="notice" role="status" hidden></p>
+  <div class="wrap grid">
+    <h1 id="h-top" class="hero-name" tabindex="-1"><span class="sr-only">${esc(profile.name)}</span><span aria-hidden="true">${letters(profile.firstName, 0)}${letters(
+      profile.name.replace(profile.firstName, '').trim(),
+      profile.firstName.length,
+    )}</span></h1>
+    <ol class="hero-index meta" aria-label="Sommaire">
+      ${SECTIONS.map(([id, label], i) => `<li style="--i:${i}"><a href="#${id}"><span>${esc(label)}</span><span>P.${pad2(i + 1)}</span></a></li>`).join('')}
+    </ol>
+    <ul class="hero-strip meta" aria-label="En bref">
+      ${strip.map((s, i) => `<li style="--i:${i}">${esc(s)}</li>`).join('')}
+    </ul>
+    <div class="hero-text">
+      <p class="hero-line">${esc(profile.headline)}</p>
+      <p>${esc(profile.about[0])}</p>
+      <p id="notice" class="notice" role="status" hidden></p>
+    </div>
+    <figure class="hero-fig fig" data-m>
+      ${frame(heroFigure())}
+      <figcaption class="meta"><span>FIG. 01 — Une baie, quatorze unités</span><span>DC-01</span></figcaption>
+    </figure>
+    <p class="hero-years">${esc(fact('Promo'))}</p>
+    <a class="hero-go" href="#projets">Projets<span class="arr" aria-hidden="true">↘</span></a>
   </div>
-  <a class="hero-down" href="#projets"><span class="sr-only">Aller aux projets</span><span aria-hidden="true">↓</span></a>
 </section>`;
 }
 
-/** Une baie de serveurs en SVG : unités, grilles d'aération et LEDs (animées en CSS). Déterministe. */
-function rackSvg(): string {
-  let seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const W = 300;
-  const X = 30;
-  const units: string[] = [];
-  const leds: string[] = [];
-  let y = 46;
-  const kinds = [1, 2, 1, 1, 3, 1, 2, 1, 1, 2, 1, 1, 2, 1];
-  kinds.forEach((h, i) => {
-    const hh = h * 24 - 4;
-    const empty = i === 4 || i === 9;
-    units.push(
-      `<rect class="u${empty ? ' u-empty' : ''}" x="${X + 14}" y="${y}" width="${W - 28}" height="${hh}" rx="3"/>`,
-    );
-    if (!empty) {
-      for (let v = 0; v < 6; v++) units.push(`<rect class="vent" x="${X + 26 + v * 7}" y="${y + 6}" width="3" height="${hh - 12}" rx="1"/>`);
-      const n = 2 + Math.floor(rnd() * 3);
-      for (let k = 0; k < n; k++) {
-        const tone = rnd() < 0.8 ? 'ok' : rnd() < 0.5 ? 'info' : 'warn';
-        leds.push(
-          `<circle class="l l-${tone}" cx="${X + W - 30 - k * 12}" cy="${y + 10}" r="2.6" style="--d:${(rnd() * 3).toFixed(2)}s;--p:${(1.4 + rnd() * 3).toFixed(2)}s"/>`,
-        );
-      }
-    }
-    y += h * 24;
-  });
-  const H = y + 30;
-  return `<svg viewBox="0 0 ${W + 2 * X} ${H}" focusable="false">
-    <rect class="frame" x="${X}" y="18" width="${W}" height="${H - 30}" rx="10"/>
-    <rect class="post" x="${X + 4}" y="30" width="6" height="${H - 54}" rx="2"/>
-    <rect class="post" x="${X + W - 10}" y="30" width="6" height="${H - 54}" rx="2"/>
-    <rect class="crown" x="${X + 40}" y="26" width="${W - 80}" height="6" rx="3"/>
-    ${units.join('')}
-    ${leds.join('')}
-  </svg>`;
-}
+// ── projets : un index numéroté, la fiche s'ouvre en étude de cas ──────────
+const statusText = (p: Project) => (p.status === 'building' ? 'En cours' : p.status === 'slot' ? 'À venir' : 'Terminé');
 
-// ── projets : des cartes avec un écran ─────────────────────────────────────
-function screen(p: Project): string {
-  if (p.cover) {
-    return `<div class="screen screen-img"><img src="./${esc(p.cover)}" alt="${esc(p.coverAlt ?? '')}" loading="lazy" decoding="async" width="1280" height="800"></div>`;
-  }
-  const lines = [
-    `<span class="pr">$</span> ssh ${esc(p.hostname)}`,
-    `<span class="st st-${p.status}">●</span> ${esc(STATUS[p.status].toLowerCase())}`,
-    `<span class="pr">$</span> ls services/`,
-    ...p.stack.slice(0, 4).map((s) => `<span class="dim">▸</span> ${esc(s.toLowerCase())}`),
-  ];
-  return `<div class="screen" aria-hidden="true"><div class="screen-bar"><i></i><i></i><i></i><span>${esc(p.hostname)}</span></div><pre>${lines.join('\n')}<span class="caret"></span></pre></div>`;
-}
-
-/** Le détail d'une fiche (cloné dans la fiche <dialog>, ou affiché tel quel sans JS). Rubrique vide = masquée. */
-function detail(p: Project): string {
-  const facts = p.facts?.length
-    ? `<dl class="pfacts">${p.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>`
-    : '';
+function caseStudy(p: Project, figN: string): string {
+  const meta = [
+    ['Type', p.context ?? ''],
+    ['Année', p.year ?? ''],
+    ['Statut', statusText(p)],
+    ...(p.facts ?? []).map((f) => [f.label, f.value]),
+  ].filter(([, v]) => v);
   const intro = p.description && p.description !== p.tagline ? paras(p.description) : '';
   const sections = (p.sections ?? [])
     .filter((x) => x.body || x.list?.length)
     .map(
       (x) =>
-        `<h4>${esc(x.title)}</h4>${x.body ? paras(x.body) : ''}${x.list?.length ? `<ul class="list">${x.list.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}`,
+        `<section class="cs-sec"><h4>${esc(x.title.replace(/[.:]?$/, '.'))}</h4><div>${x.body ? paras(x.body) : ''}${
+          x.list?.length ? `<ul>${x.list.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''
+        }</div></section>`,
     )
     .join('');
-  const links = p.links.length ? `<h4>Liens</h4><ul class="links">${p.links.map((l) => `<li>${ext(l)}</li>`).join('')}</ul>` : '';
-  return `<div class="card-detail" id="d-${esc(p.id)}">${facts}${intro}${sections}${links}</div>`;
+  const fig = p.archived
+    ? ''
+    : `<figure class="cs-fig fig">${p.cover ? `<img src="./${esc(p.cover)}" alt="${esc(p.coverAlt ?? '')}" loading="lazy" decoding="async" width="1600" height="1200">` : frame(figure(p.figure))}<figcaption class="meta"><span>FIG. ${figN} — ${esc(p.figureCaption ?? p.title)}</span></figcaption></figure>`;
+  return `
+          <div class="cs" data-sheet-body>
+            <dl class="cs-meta">${meta.map(([k, v]) => `<div><dt class="meta">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+            ${fig}
+            ${intro ? `<div class="cs-intro">${intro}</div>` : ''}
+            ${sections}
+            ${p.stack.length ? `<p class="cs-stack"><span class="meta">Outils</span> ${p.stack.map(esc).join(', ')}</p>` : ''}
+            ${p.links.length ? `<ul class="cs-links">${p.links.map((l) => `<li>${ext(l)}</li>`).join('')}</ul>` : ''}
+          </div>`;
 }
 
-function card(p: Project): string {
-  const i = racked.indexOf(p);
+function entry(p: Project, i: number, old = false): string {
   const id = esc(p.id);
-  const meta = [p.context, p.year].filter(Boolean).map((s) => esc(s!)).join(' · ');
+  const n = old ? '' : pad2(i + 1);
+  const meta = [p.context, p.year].filter(Boolean).map((s) => esc(s!));
   return `
-    <li class="card card-${p.status}" id="${id}">
-      <article aria-labelledby="t-${id}">
-        ${screen(p)}
-        <div class="card-body">
-          <p class="card-meta"><span class="status"><span class="dot dot-${p.status}" aria-hidden="true"></span>${STATUS[p.status]}</span><span class="tagcode">${code('A', i)}</span></p>
-          <h3 id="t-${id}" class="card-title">${esc(p.title)}</h3>
-          <p class="card-tag">${esc(p.tagline)}</p>
-          ${meta ? `<p class="card-ctx">${meta}</p>` : ''}
-          ${p.stack.length ? `<ul class="tags" aria-label="Stack">${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-          ${detail(p)}
-          <button class="card-open" type="button" aria-haspopup="dialog" data-open="${id}">Voir le projet<span class="sr-only"> ${esc(p.title)}</span><span class="arr" aria-hidden="true">→</span></button>
+      <li class="entry${old ? ' entry-old' : ''}" id="${id}" data-m style="--i:${i}">
+        <p class="entry-n meta" aria-hidden="true">${old ? '—' : n}</p>
+        ${old ? '' : `<div class="entry-fig fig">${p.cover ? `<img src="./${esc(p.cover)}" alt="" loading="lazy" decoding="async" width="1600" height="1200">` : frame(figure(p.figure))}</div>`}
+        <div class="entry-main">
+          <h3 class="entry-title"><button type="button" data-open="${id}" aria-haspopup="dialog">${esc(p.title)}</button><span class="entry-title-text">${esc(p.title)}</span></h3>
+          <p class="entry-tag">${esc(p.tagline)}</p>
         </div>
-      </article>
-    </li>`;
+        <p class="entry-meta meta">${meta.join('<br>')}${p.status === 'building' ? '<br><span class="entry-live">En cours</span>' : ''}</p>
+        <span class="entry-arr" aria-hidden="true">→</span>
+        <div class="entry-detail">
+          <p class="cs-kicker meta">${old ? 'Archive' : `Projet ${n}`}${p.year ? ` / ${esc(p.year)}` : ''}</p>
+          <p class="cs-tag">${esc(p.tagline)}</p>
+          ${caseStudy(p, pad2(i + 2))}
+        </div>
+      </li>`;
 }
 
-function slotsCard(slots: Project[]): string {
-  if (!slots.length) return '';
-  const n = slots.length;
+function sectionHead(n: string, label: string, id: string, title: string, aside = ''): string {
   return `
-    <li class="card card-slots" id="${esc(slots[0].id)}">
-      <article aria-labelledby="t-slots">
-        <div class="slots-rack" aria-hidden="true">${slots.map(() => '<i><b></b></i>').join('')}</div>
-        <div class="card-body">
-          <p class="card-meta"><span class="status"><span class="dot dot-slot" aria-hidden="true"></span>${STATUS.slot}</span><span class="tagcode">${code('A', racked.indexOf(slots[0]))} → ${code('A', racked.indexOf(slots[n - 1]))}</span></p>
-          <h3 id="t-slots" class="card-title">${n > 1 ? `${n} emplacements libres` : 'Un emplacement libre'}</h3>
-          <p class="card-tag">${esc(slots[0].description)}</p>
-          <ul class="slot-list">${slots.map((s) => `<li><span class="tagcode">${code('A', racked.indexOf(s))}</span> ${esc(s.hostname)}</li>`).join('')}</ul>
-        </div>
-      </article>
-    </li>`;
-}
-
-/** Projets plus anciens : une ligne chacun, la fiche complète au clic. */
-function oldList(): string {
-  if (!archived.length) return '';
-  return `
-    <div class="old reveal">
-      <h3 class="old-title">Plus anciens</h3>
-      <ul class="old-list">
-        ${archived
-          .map((p) => {
-            const id = esc(p.id);
-            const meta = [p.context, p.year].filter(Boolean).map((s) => esc(s!)).join(' · ');
-            return `
-        <li class="old-item" id="${id}">
-          <p class="card-meta"><span class="status">${meta}</span></p>
-          <h4 class="card-title" id="t-${id}">${esc(p.title)}</h4>
-          <p class="card-tag">${esc(p.tagline)}</p>
-          ${p.stack.length ? `<ul class="tags" aria-label="Stack">${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
-          ${detail(p)}
-          <button class="card-open" type="button" aria-haspopup="dialog" data-open="${id}">Voir<span class="sr-only"> le projet ${esc(p.title)}</span><span class="arr" aria-hidden="true">→</span></button>
-        </li>`;
-          })
-          .join('')}
-      </ul>
+    <div class="sec-head" data-m>
+      <p class="meta sec-n">${esc(n)} / ${esc(label)}</p>
+      <h2 id="${id}" tabindex="-1"><span class="mask"><span>${title}</span></span></h2>
+      ${aside ? `<p class="meta sec-aside">${aside}</p>` : ''}
     </div>`;
 }
 
 function renderProjects(): string {
   const real = racked.filter((p) => p.status !== 'slot');
-  const slots = racked.filter((p) => p.status === 'slot');
-  const building = real.filter((p) => p.status === 'building').length;
-  const lede = [
-    `${stats.online} terminé${stats.online > 1 ? 's' : ''}`,
-    building ? `${building} en cours` : '',
-    stats.slots ? `${stats.slots} emplacement${stats.slots > 1 ? 's' : ''} libre${stats.slots > 1 ? 's' : ''}` : '',
-    archived.length ? `et ${archived.length} plus ancien${archived.length > 1 ? 's' : ''} tout en bas` : '',
-  ]
-    .filter(Boolean)
-    .join(', ')
-    .replace(/, et /, ' et ') + '. Chaque fiche se partage avec son lien.';
+  const years = projects
+    .map((p) => p.year ?? '')
+    .join(' ')
+    .match(/20\d\d/g)
+    ?.map(Number)
+    .sort((a, b) => a - b);
+  const span = years?.length ? `${years[0]} — ${years[years.length - 1]}` : '';
   return `
 <section id="projets" class="sec" aria-labelledby="h-projets">
   <div class="wrap">
-    <div class="sec-head reveal">
-      <p class="kicker">// allée a</p>
-      <h2 id="h-projets" tabindex="-1">Projets</h2>
-      <p class="lede">${esc(lede)}</p>
-    </div>
-    <ul class="cards">
-      ${real.map(card).join('')}
-      ${slotsCard(slots)}
-    </ul>
-    ${oldList()}
+    ${sectionHead('01', 'Index', 'h-projets', 'Projets sélectionnés.', `${real.length} projets · ${archived.length} archives${span ? `<br>${span}` : ''}`)}
+    <ol class="index" data-m>
+      ${real.map((p, i) => entry(p, i)).join('')}
+    </ol>
+    ${
+      archived.length
+        ? `<h3 class="sub meta" data-m>Archives</h3>
+    <ul class="index index-old">
+      ${archived.map((p, i) => entry(p, i, true)).join('')}
+    </ul>`
+        : ''
+    }
   </div>
 </section>`;
 }
 
-// ── compétences : trois baies côte à côte ──────────────────────────────────
+// ── compétences : trois colonnes typographiques ────────────────────────────
 function domain(d: SkillDomain, i: number): string {
   const id = esc(d.id);
   return `
-    <section class="dom dom-${id} reveal" aria-labelledby="t-${id}">
-      <p class="dom-top"><span class="tagcode">${code('B', i)}</span><span class="dom-host">${esc(d.hostname)}</span></p>
-      <h3 id="t-${id}" class="dom-title"><span class="dom-dot" aria-hidden="true"></span>${esc(d.title)}</h3>
-      <p class="dom-sum">${esc(d.summary)}</p>
-      <ul class="skills">
-        ${d.skills
-          .map(
-            (s) => `
-        <li class="skill"><span class="skill-name">${esc(s.name)}</span>${s.note ? `<small>${esc(s.note)}</small>` : ''}${
-          s.projects?.length
-            ? `<span class="used"><span class="sr-only">Projets liés : </span>${s.projects.map((id) => `<a href="#${esc(id)}" data-sheet="${esc(id)}">${esc(titleOf(id))}</a>`).join('')}</span>`
-            : ''
-        }</li>`,
-          )
-          .join('')}
-      </ul>
-    </section>`;
+      <section class="dom" aria-labelledby="t-${id}" data-m style="--i:${i}">
+        <p class="meta">${pad2(i + 1)}</p>
+        <h3 id="t-${id}">${esc(d.title)}</h3>
+        <p class="dom-sum">${esc(d.summary)}</p>
+        <ul class="skills">
+          ${d.skills
+            .map(
+              (s, k) => `
+          <li style="--i:${k}"><span class="skill-name">${esc(s.name)}</span>${
+            s.projects?.length
+              ? `<span class="used meta"><span class="sr-only">Vu dans : </span>${s.projects.map((pid) => `<a href="#${esc(pid)}" data-sheet="${esc(pid)}">${esc(titleOf(pid))}</a>`).join('')}</span>`
+              : ''
+          }</li>`,
+            )
+            .join('')}
+        </ul>
+      </section>`;
 }
 
 function renderSkills(): string {
   return `
 <section id="competences" class="sec" aria-labelledby="h-competences">
   <div class="wrap">
-    <div class="sec-head reveal">
-      <p class="kicker">// allée b</p>
-      <h2 id="h-competences" tabindex="-1">Compétences</h2>
-      <p class="lede">Pas de jauges : pour chaque compétence, l’endroit où je m’en suis servi, et le projet qui le montre.</p>
-    </div>
+    ${sectionHead('02', 'Expertise', 'h-competences', 'Ce que je sais faire.', 'Chaque compétence renvoie<br>au projet qui la montre')}
     <div class="doms">${skillDomains.map(domain).join('')}</div>
   </div>
 </section>`;
 }
 
-// ── à propos : du texte, simplement ────────────────────────────────────────
+// ── à propos & parcours ─────────────────────────────────────────────────────
 function renderAbout(): string {
   return `
 <section id="a-propos" class="sec" aria-labelledby="h-a-propos">
-  <div class="wrap about">
-    <div class="sec-head reveal">
-      <p class="kicker">// poste de supervision</p>
-      <h2 id="h-a-propos" tabindex="-1">À propos</h2>
+  <div class="wrap">
+    ${sectionHead('03', 'À propos', 'h-a-propos', 'À propos.')}
+    <div class="about grid" data-m>
+      <div class="about-text">
+        ${profile.about.map((p, i) => `<p${i === 0 ? ' class="lead"' : ''}>${esc(p)}</p>`).join('')}
+      </div>
+      <dl class="facts">
+        ${profile.facts.map((f) => `<div><dt class="meta">${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}
+      </dl>
     </div>
-    <div class="about-text reveal">
-      ${profile.about.map((p, i) => `<p${i === 0 ? ' class="about-lead"' : ''}>${esc(p)}</p>`).join('')}
-    </div>
-    <dl class="facts reveal">
-      ${profile.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}
-    </dl>
-    <div class="path reveal">
-      <h3 class="path-title">Parcours</h3>
-      <ol class="path-list">
-        ${profile.timeline
-          .map(
-            (t) => `
-        <li class="path-step path-${t.kind}"><p class="path-when">${esc(t.when)}</p><div><p class="path-what"><strong>${esc(t.title)}</strong> · ${esc(t.org)}</p><p class="path-text">${esc(t.text)}</p></div></li>`,
-          )
-          .join('')}
-      </ol>
-    </div>
+    <h3 class="sub meta" data-m>Parcours</h3>
+    <ol class="path">
+      ${profile.timeline
+        .map(
+          (t, i) => `
+      <li data-m style="--i:${i}"><p class="path-when meta">${esc(t.when)}</p><p class="path-what"><strong>${esc(t.title)}</strong><br>${esc(t.org)}</p><p class="path-text">${esc(t.text)}</p></li>`,
+        )
+        .join('')}
+    </ol>
   </div>
 </section>`;
 }
@@ -327,52 +269,43 @@ function renderAbout(): string {
 // ── contact ────────────────────────────────────────────────────────────────
 function renderContact(): string {
   const rows: string[] = [];
-  for (const l of profile.links) rows.push(`<li><span class="row-k">${esc(l.label)}</span>${ext(l, prettyUrl(l.url))}</li>`);
-  rows.push(`<li><span class="row-k">CV</span><a href="./cv/">Lire le CV<span class="arr" aria-hidden="true">→</span></a></li>`);
+  for (const l of profile.links) rows.push(`<li><span class="meta">${esc(l.label)}</span>${ext(l, prettyUrl(l.url))}</li>`);
+  rows.push(`<li><span class="meta">CV</span><a href="./cv/">Lire le CV<span class="arr" aria-hidden="true">→</span></a></li>`);
+  const mail = profile.email
+    ? `<p class="mail"><a href="mailto:${esc(profile.email)}">${esc(profile.email)
+        .split('@')
+        .map((part, i) => `<span class="nw">${i ? '@' : ''}${part}</span>`)
+        .join('<wbr>')}</a><button class="copy" type="button" data-copy="${esc(profile.email)}">Copier<span class="sr-only"> l'adresse e-mail</span></button></p>`
+    : '';
   return `
 <section id="contact" class="sec" aria-labelledby="h-contact">
-  <div class="wrap contact">
-    <div class="sec-head reveal">
-      <p class="kicker">// ouvrir un ticket</p>
-      <h2 id="h-contact" tabindex="-1">Contact</h2>
-    </div>
-    <div class="contact-main reveal">
-      ${
-        profile.email
-          ? `<p class="mail"><a href="mailto:${esc(profile.email)}">${esc(profile.email)
-            .split('@')
-            .map((part, i) => `<span class="nw">${i ? '@' : ''}${part}</span>`)
-            .join('<wbr>')}</a><button class="copy" type="button" data-copy="${esc(profile.email)}">Copier<span class="sr-only"> l'adresse e-mail</span></button></p>`
-          : ''
-      }
+  <div class="wrap">
+    ${sectionHead('04', 'Contact', 'h-contact', 'Contact.')}
+    <div class="contact" data-m>
+      ${mail}
       <ul class="rows">${rows.join('')}</ul>
     </div>
   </div>
 </section>`;
 }
 
-// ── fin de page : le sas vers la salle 3D ──────────────────────────────────
+// ── le sas vers la salle 3D ────────────────────────────────────────────────
 function renderSas(): string {
-  const leaf = (side: 'l' | 'r') =>
-    `<span class="leaf leaf-${side}"><span class="leaf-win"></span><span class="leaf-bars"><i></i><i></i><i></i></span></span>`;
   return `
 <section id="acces" class="sec sas" aria-labelledby="h-acces">
-  <div class="wrap sas-in">
-    <div class="sec-head reveal">
-      <p class="kicker">// sas 01</p>
-      <h2 id="h-acces" tabindex="-1">Envie de voir la salle&nbsp;?</h2>
-      <p class="lede">Le même portfolio, en 3D : tu pilotes un petit robot de maintenance entre les baies.</p>
-    </div>
-    <div class="door-wrap reveal">
-      <a class="door" href="./3d/?choix=3d">
-        <span class="door-frame" aria-hidden="true">
-          <span class="hazard"></span>
-          <span class="door-gap"><span class="door-glow"></span>${leaf('l')}${leaf('r')}</span>
-          <span class="reader"><span class="reader-led"></span></span>
-        </span>
-        <span class="door-cta">Entrer dans la salle serveur<span class="sr-only"> (version 3D)</span><span class="arr" aria-hidden="true">→</span></span>
-      </a>
-      <p class="door-off">La salle 3D a besoin de WebGL 2, indisponible sur cet appareil : la porte reste fermée. Tout le contenu est sur cette page.</p>
+  <div class="wrap">
+    ${sectionHead('05', 'Expérience interactive', 'h-acces', 'DC-01.')}
+    <div class="sas-in grid" data-m>
+      <div class="sas-text">
+        <p class="lead">Le même portfolio, en 3D : tu pilotes un petit robot de maintenance entre les baies d’une salle serveur.</p>
+        <p>Clavier, souris ou tactile. Chaque baie ouvre la fiche d’un projet ; le coin perso est le long des murs.</p>
+        <p class="sas-go"><a class="door" href="./3d/?choix=3d">Entrer dans le datacenter<span class="sr-only"> (version 3D)</span><span class="arr" aria-hidden="true">↗</span></a></p>
+        <p class="door-off">La salle 3D a besoin de WebGL 2, indisponible sur cet appareil : la porte reste fermée. Tout le contenu est sur cette page.</p>
+      </div>
+      <figure class="sas-fig fig">
+        ${frame(sasFigure())}
+        <figcaption class="meta"><span>FIG. ${pad2(racked.filter((p) => p.status !== 'slot').length + 2)} — Sas d’accès, salle serveur</span><span>DC-01</span></figcaption>
+      </figure>
     </div>
   </div>
 </section>`;
@@ -381,13 +314,10 @@ function renderSas(): string {
 function renderFooter(): string {
   return `
 <footer class="foot">
-  <div class="wrap foot-in">
+  <div class="wrap foot-in meta">
     <p>© 2026 ${esc(profile.name)}</p>
-    <ul>
-      <li><a href="./cv/">CV</a></li>
-      ${profile.links.map((l) => `<li>${ext(l)}</li>`).join('')}
-      <li><a href="#top">Haut de page<span class="arr" aria-hidden="true">↑</span></a></li>
-    </ul>
+    <p>DC-01 — Technical Archive</p>
+    <p><a href="#top">Haut de page<span class="arr" aria-hidden="true">↑</span></a></p>
   </div>
 </footer>`;
 }

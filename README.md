@@ -106,7 +106,8 @@ classique/index.html     redirection vers /
 3d/index.html            la salle 3D
 src/data/                SEULE source de contenu
 src/render/              rendu HTML statique, exécuté par Vite (Node) au build
-  site.ts                  toutes les sections de / (dont la baie SVG du hero)
+  site.ts                  toutes les sections de /
+  figures.ts               les figures tramées (SVG déterministes)
   cv.ts                    /cv/
   shared.ts                statuts, codes d'inventaire, liens externes
 src/site/                page 2D côté navigateur
@@ -117,31 +118,60 @@ src/three/               la salle 3D
 scripts/                 vérifications (captures, axe, Lighthouse, budget)
 ```
 
-## La page 2D
+## La page 2D — « DC-01 — Technical Archive »
 
-Une page courte et calme, inspirée des portfolios éditoriaux plutôt que des templates :
-peu d'éléments, une couleur d'ambiance, des minuscules normales. Le thème datacenter est porté
-par les détails (baie illustrée, écrans, LEDs d'état, étiquettes `A-01`, commentaires `//`),
-pas par des effets.
+Swiss design × documentation industrielle × portfolio éditorial. La 2D a sa propre identité
+(une archive claire, typographique) ; le spectacle est réservé à la 3D.
+
+**Système.** Grille 12 colonnes (4 en mobile), largeur max 1360 px, marges 64 px / 20 px,
+sections espacées de 96–144 px, filets de 1 px, arrondis 0–2 px, **aucune ombre, aucun dégradé**,
+transitions de 150–250 ms, alignement à gauche.
+
+| Rôle | Police | Valeur |
+| --- | --- | --- |
+| Titres | Space Grotesk | hero 64–196 px, sections 40–64 px, projets 24–32 px |
+| Texte | IBM Plex Sans | 16–18 px |
+| Métadonnées | IBM Plex Mono | 11–12 px, capitales — jamais pour le texte courant |
+
+| Couleur | Clair | Sombre |
+| --- | --- | --- |
+| Fond | `#F2F1ED` | `#131513` |
+| Texte | `#171917` | `#ECEBE6` |
+| Texte secondaire | `#565A53` | `#A7ABA2` |
+| Séparateurs | `#CECEC6` | `#2C302B` |
+| Accent (signature, rare) | `#315D46` | `#8FC2A5` |
+
+**Signature graphique : les figures tramées** (`src/render/figures.ts`). Un champ de lignes
+fines ; la forme apparaît là où elles s'épaississent. Une figure par projet (`figure` dans
+`projects.ts` : baie, radar, trajet, cluster…), numérotée « FIG. 0n ». Une vraie capture
+(`cover`) la remplace dès qu'elle existe.
 
 | Bloc | Contenu |
 | --- | --- |
-| Navigation | Pilule flottante, liens en commentaires de code (`// projets`), bouton « 3D → ». Section courante surlignée. |
-| Hero | Le nom seul, une ligne de rôle, une baie de serveurs illustrée en SVG dont les LEDs clignotent. |
-| Projets | Cartes arrondies, deux par ligne : un écran (capture ou terminal), statut écrit, stack. « Voir le projet » ouvre la fiche complète dans un `<dialog>`. |
-| Compétences | Trois colonnes (Réseau & infra, Dev & automatisation, Sécurité & méthodes) : chaque compétence dit où elle a servi, et ses liens ouvrent la fiche du projet. |
-| À propos | Le texte du profil, les infos clés et le parcours. |
-| Contact | L'e-mail en grand (+ bouton copier), GitHub, CV. |
-| Sas | « Envie de voir la salle ? » : une porte qui s'entrouvre au survol et s'ouvre au clic vers `./3d/?choix=3d`. |
+| En-tête | `NG.` + une ligne de liens texte. Section courante soulignée. |
+| Ouverture | Le nom en très grand, un sommaire paginé (P.01…), une bande de métadonnées, un texte et FIG. 01 en composition asymétrique. |
+| 01 / Index | Les projets en lignes numérotées (n°, figure, titre, métadonnées). Clic → étude de cas dans un panneau latéral (`<dialog>`) : métadonnées, figure, rubriques. Archives en lignes simples. |
+| 02 / Expertise | Trois colonnes typographiques ; chaque compétence renvoie au projet qui la montre. |
+| 03 / À propos | Texte, faits, parcours en tableau. |
+| 04 / Contact | L'e-mail en grand (+ copier), GitHub, CV. |
+| 05 / DC-01 | Le sas vers la 3D : une figure de porte dont les vantaux s'écartent au survol. |
 
-**Animations (volontairement peu nombreuses).**
-- Le hero apparaît en fondu montant, puis la baie s'allume.
-- Les blocs apparaissent doucement au scroll.
-- Les cartes se soulèvent au survol.
-- La porte s'ouvre.
-- Les LEDs clignotent 5 s puis se figent (WCAG 2.2.2).
+**Motion design — une seule grammaire, empruntée à la salle serveur.**
+- Ouverture : le nom monte lettre par lettre, le filet se trace, les métadonnées « se tapent »,
+  FIG. 01 s'imprime ligne à ligne (barre de scan) puis les serveurs glissent dans la baie.
+- Le nom suit le pointeur : la graisse de Space Grotesk (police variable) passe de 500 à 700
+  autour de la souris.
+- Barre de lecture dans le filet de l'en-tête (`animation-timeline: scroll()`).
+- À l'entrée à l'écran, une fois : filets tracés, titres qui sortent d'un masque, lignes de
+  l'index en cascade, figures imprimées, compétences qui s'allument une à une.
+- Survol d'un projet : la ligne se sélectionne, la figure se rescanne, le titre avance.
+- Fiche : le panneau glisse, puis son contenu en cascade ; fermeture animée (Échap compris).
+- Vers la 3D : un store à lamelles (la trame des figures) se ferme sur la page.
 
-Tout est en CSS, plus un `IntersectionObserver` ; aucune librairie. Avec `prefers-reduced-motion`, rien ne bouge.
+Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
+`prefers-reduced-motion`, rien n'est caché et rien ne bouge.
+
+`/cv/` suit la même direction : un document en grille, imprimable tel quel.
 
 ### Décisions
 
@@ -150,7 +180,7 @@ Tout est en CSS, plus un `IntersectionObserver` ; aucune librairie. Avec `prefer
 - **Aucune librairie** : GSAP et Lenis ont été retirés avec l'ancienne version, trop chargée.
   JS de la page : ~2 Ko gzip.
 - **Aucun contenu inventé** : tout vient de `src/data/` ; seuls des repères d'interface
-  (A-01, B-01, « dc-01 ») sont ajoutés.
+  (numéros, « FIG. », « DC-01 ») sont ajoutés.
 - **Sans WebGL 2** : la porte reste fermée (ce n'est plus un lien), avec un message clair, et le
   bouton « 3D » disparaît. `/3d/` sans WebGL renvoie sur `/` avec un avis.
 

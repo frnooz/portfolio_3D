@@ -17,6 +17,8 @@ export const projects: Project[] = [
   // ── en cours ───────────────────────────────────────────────
   {
     id: 'alternance',
+    figure: 'rack',
+    figureCaption: 'Une baie, un service SI',
     short: 'Alternance Saint-Jean',
     title: 'Alternance au service SI de Saint-Jean',
     status: 'building',
@@ -32,6 +34,8 @@ export const projects: Project[] = [
   },
   {
     id: 'scanopy',
+    figure: 'radar',
+    figureCaption: 'Découverte réseau, sous-réseau par sous-réseau',
     short: 'Stage Scanopy',
     title: 'Stage Saint-Jean : supervision réseau avec Scanopy',
     status: 'online',
@@ -89,6 +93,8 @@ export const projects: Project[] = [
   },
   {
     id: 'ubertaxi',
+    figure: 'route',
+    figureCaption: 'Un trajet, des services indépendants',
     short: 'UbeRTaxi',
     title: 'UbeRTaxi',
     status: 'building',
@@ -106,6 +112,8 @@ export const projects: Project[] = [
   // ── terminés ───────────────────────────────────────────────
   {
     id: 'proxmox-opnsense',
+    figure: 'twin',
+    figureCaption: 'Deux serveurs, un cluster',
     short: 'Infra Proxmox',
     title: 'Infrastructure Proxmox, VLANs et firewall OPNsense',
     status: 'online',
@@ -158,6 +166,8 @@ export const projects: Project[] = [
   },
   {
     id: 'chat-java',
+    figure: 'pair',
+    figureCaption: 'Deux clients, un serveur',
     short: 'Chat Java',
     title: 'Application de chat client-serveur en Java',
     status: 'online',
@@ -194,6 +204,8 @@ export const projects: Project[] = [
   },
   {
     id: 'openstack',
+    figure: 'tiers',
+    figureCaption: 'Trois segments, trois routeurs',
     short: 'Réseau OpenStack',
     title: 'Réseau virtuel multi-segments sous OpenStack',
     status: 'online',
@@ -226,6 +238,8 @@ export const projects: Project[] = [
   },
   {
     id: 'vacataires',
+    figure: 'grid',
+    figureCaption: 'Un calendrier, généré',
     short: 'Emplois du temps',
     title: 'Automatiser les emplois du temps des vacataires',
     status: 'online',
