@@ -12,6 +12,7 @@
 import '../styles/tokens.css';
 import './site.css';
 import { hasWebGL } from '../shared/env';
+import { initGlass } from './glass';
 
 const root = document.documentElement;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,7 +157,7 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
   dlg.className = 'sheet';
   dlg.setAttribute('aria-labelledby', 'sheet-title');
   dlg.innerHTML = `<div class="sheet-in">
-    <div class="sheet-bar"><p class="meta sheet-kicker"></p>
+    <div class="sheet-bar" data-glass><p class="meta sheet-kicker"></p>
     <button class="sheet-close" type="button">Fermer<span class="sr-only"> la fiche</span></button></div>
     <h2 id="sheet-title" tabindex="-1"></h2>
     <p class="cs-tag"></p>
@@ -252,3 +253,6 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     notice.hidden = false;
   }
 }
+
+// ── liquid glass : réfraction des bords (Chromium), une fois la page en place ──
+initGlass();
