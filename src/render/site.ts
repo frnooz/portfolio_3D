@@ -44,7 +44,7 @@ export function renderSite(): string {
       renderSas(),
       '</main>',
       renderFooter(),
-      '<div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>',
+      '<div class="toast" role="status" aria-live="polite" aria-atomic="true" data-glass data-glass-scale="24"></div>',
       `<div class="wipe" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="--i:${k}"></i>`).join('')}</div>`,
     ].join('\n'),
   );
@@ -62,7 +62,7 @@ const SECTIONS = [
 function renderHeader(): string {
   return `
 <header class="top">
-  <div class="wrap top-in">
+  <div class="top-in" data-glass>
     <a class="brand" href="#top">NG.<span class="sr-only"> ${esc(profile.name)}, haut de page</span></a>
     <p class="top-meta meta">Portfolio — 2026</p>
     <nav class="top-nav" aria-label="Navigation principale">
@@ -104,7 +104,7 @@ function renderHero(): string {
       <p id="notice" class="notice" role="status" hidden></p>
     </div>
     <figure class="hero-fig fig" data-m>
-      ${frame(heroFigure())}
+      <div class="fig-frame">${heroFigure()}<span class="lens" data-glass="lens" data-glass-scale="46" aria-hidden="true"></span></div>
       <figcaption class="meta"><span>FIG. 01 — Une baie, quatorze unités</span><span>DC-01</span></figcaption>
     </figure>
     <p class="hero-years">${esc(fact('Promo'))}</p>
@@ -275,7 +275,7 @@ function renderContact(): string {
     ? `<p class="mail"><a href="mailto:${esc(profile.email)}">${esc(profile.email)
         .split('@')
         .map((part, i) => `<span class="nw">${i ? '@' : ''}${part}</span>`)
-        .join('<wbr>')}</a><button class="copy" type="button" data-copy="${esc(profile.email)}">Copier<span class="sr-only"> l'adresse e-mail</span></button></p>`
+        .join('<wbr>')}</a><button class="copy" type="button" data-glass data-glass-scale="20" data-copy="${esc(profile.email)}">Copier<span class="sr-only"> l'adresse e-mail</span></button></p>`
     : '';
   return `
 <section id="contact" class="sec" aria-labelledby="h-contact">
@@ -299,7 +299,7 @@ function renderSas(): string {
       <div class="sas-text">
         <p class="lead">Le même portfolio, en 3D : tu pilotes un petit robot de maintenance entre les baies d’une salle serveur.</p>
         <p>Clavier, souris ou tactile. Chaque baie ouvre la fiche d’un projet ; le coin perso est le long des murs.</p>
-        <p class="sas-go"><a class="door" href="./3d/?choix=3d">Entrer dans le datacenter<span class="sr-only"> (version 3D)</span><span class="arr" aria-hidden="true">↗</span></a></p>
+        <p class="sas-go"><a class="door" href="./3d/?choix=3d" data-glass>Entrer dans le datacenter<span class="sr-only"> (version 3D)</span><span class="arr" aria-hidden="true">↗</span></a></p>
         <p class="door-off">La salle 3D a besoin de WebGL 2, indisponible sur cet appareil : la porte reste fermée. Tout le contenu est sur cette page.</p>
       </div>
       <figure class="sas-fig fig">

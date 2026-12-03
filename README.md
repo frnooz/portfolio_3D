@@ -171,6 +171,13 @@ fines ; la forme apparaît là où elles s'épaississent. Une figure par projet 
 Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
 `prefers-reduced-motion`, rien n'est caché et rien ne bouge.
 
+**Liquid glass — seulement pour ce qui flotte.** L'en-tête (une capsule), les boutons, la barre de
+la fiche, le toast et une loupe sur FIG. 01 sont en verre ; le contenu reste une archive sur papier.
+Partout : verre dépoli + reflets spéculaires. Dans Chromium, `src/site/glass.ts` ajoute la vraie
+réfraction des bords : une carte de déplacement calculée à la taille de chaque élément
+(distance signée au rectangle arrondi), appliquée au fond par `feDisplacementMap` via
+`backdrop-filter`. `prefers-reduced-transparency` rend le verre opaque.
+
 `/cv/` suit la même direction : un document en grille, imprimable tel quel.
 
 ### Décisions
