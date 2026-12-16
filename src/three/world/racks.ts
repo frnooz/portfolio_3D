@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, damp, easeOutBack, smoothstep } from '../core/math';
 import { RACK, type RackSpec } from './layout';
+import { BOX_FACE, dropBoxFaces } from '../core/geometry';
 
 /**
  * Toutes les baies en 5 draw calls, quel que soit leur nombre :
@@ -58,6 +59,7 @@ function sledMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
         attribute vec3 aLed;
         attribute float aSeed;
         attribute float aRack;
+        attribute float aKeep;
         varying vec2 vFace;
         varying float vFront;
         varying vec2 vDims;
@@ -70,10 +72,12 @@ function sledMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+        // arrière du tiroir ramené juste derrière ce qui peut sortir (cf. aKeep) ; la façade ne bouge pas
+        if (transformed.z < 0.0) transformed.z = 0.5 - aKeep;
         vFace = uv;
         vFront = step(0.5, normal.z);
         vDims = aDims; vStyle = aStyle; vLed = aLed; vSeed = aSeed; vRack = aRack;
-        vWPos = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;`,
+        vWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -161,7 +165,7 @@ function sledMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'sled-v1';
+  mat.customProgramCacheKey = () => 'sled-v2';
   return mat;
 }
 
@@ -285,12 +289,13 @@ function softRectTexture(): THREE.CanvasTexture {
 function bodyGeometry(): THREE.BufferGeometry {
   const { w, h, d } = RACK;
   const parts: THREE.BufferGeometry[] = [];
-  const box = (bw: number, bh: number, bd: number, x: number, y: number, z: number) => {
-    const g = new THREE.BoxGeometry(bw, bh, bd);
+  const box = (bw: number, bh: number, bd: number, x: number, y: number, z: number, drop: number[] = []) => {
+    const g = dropBoxFaces(new THREE.BoxGeometry(bw, bh, bd), drop);
     g.translate(x, y, z);
     parts.push(g);
   };
-  box(w, h, d, 0, h / 2, 0); // coque
+  // coque : son dessus est toujours recouvert par le toit (plus large), son dessous par le sol
+  box(w, h, d, 0, h / 2, 0, [BOX_FACE.py, BOX_FACE.ny]); // coque
   box(w + 0.02, 0.07, d + 0.02, 0, 0.035, 0); // socle
   box(w + 0.03, 0.04, d + 0.03, 0, h + 0.02, 0); // toit
   box(0.05, h - 0.1, 0.05, -w / 2 + 0.025, h / 2, d / 2 + 0.02); // montants
@@ -321,6 +326,16 @@ interface SledRef {
   h: number;
   slides: boolean;
   order: number;
+}
+
+const SLED_DEPTH = 0.72;
+const SLED_PROUD = 0.014; // dépassement de la façade, tiroir rentré
+
+/** Course maximale d'un tiroir (cf. writeSleds). */
+function sledReach(r: RackSpec, slides: boolean, order: number): number {
+  if (!slides || r.itemId === undefined) return 0; // baie de décor : ne s'ouvre jamais
+  const reach = r.kind === 'skill' ? 0.5 : 0.32;
+  return r.kind === 'project' ? reach * (0.35 + 0.65 * ((order * 0.37) % 1)) : reach;
 }
 
 export class Racks {
@@ -401,6 +416,7 @@ export class Racks {
     const aLed = new Float32Array(sledCount * 3);
     const aSeed = new Float32Array(sledCount);
     const aRack = new Float32Array(sledCount);
+    const aKeep = new Float32Array(sledCount);
     let k = 0;
     const sledW = RACK.w - 0.16;
     specs.forEach((r) => {
@@ -413,7 +429,13 @@ export class Racks {
         aLed.set([col.r, col.g, col.b], k * 3);
         aSeed[k] = ((k * 0.6180339) % 1) + r.index * 0.013;
         aRack[k] = r.index;
-        refs.push({ instance: k, unitY: u.y, h: u.h, slides: u.slides, order: u.slides ? order++ : -1 });
+        const ord = u.slides ? order++ : -1;
+        // Un tiroir de 72 cm dont seuls quelques centimètres dépassent : ses faces cachées dans la coque
+        // étaient calculées pour rien (dessus et côtés empilés). Le shader ramène l'arrière du bloc
+        // juste derrière la partie qui peut sortir (plus 3 cm qui restent dans la coque). La façade et
+        // la matrice de chaque tiroir sont celles d'avant : parties visibles inchangées, ouverture comprise.
+        aKeep[k] = Math.min(SLED_DEPTH, SLED_PROUD + sledReach(r, u.slides, ord) + 0.03) / SLED_DEPTH;
+        refs.push({ instance: k, unitY: u.y, h: u.h, slides: u.slides, order: ord });
         k++;
       });
       this.sledRefs.push(refs);
@@ -423,6 +445,7 @@ export class Racks {
     sledGeo.setAttribute('aLed', new THREE.InstancedBufferAttribute(aLed, 3));
     sledGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(aSeed, 1));
     sledGeo.setAttribute('aRack', new THREE.InstancedBufferAttribute(aRack, 1));
+    sledGeo.setAttribute('aKeep', new THREE.InstancedBufferAttribute(aKeep, 1));
     this.sledRack = aRack;
     this.sleds = new THREE.InstancedMesh(sledGeo, sledMaterial(uniforms), Math.max(1, sledCount));
     this.sleds.count = sledCount;
@@ -480,7 +503,6 @@ export class Racks {
   private writeSleds(i: number, t: number) {
     const r = this.specs[i];
     const refs = this.sledRefs[i];
-    const depth = 0.72;
     const reach = r.kind === 'skill' ? 0.5 : 0.32;
     this.q.setFromAxisAngle(this.yAxis, r.rot);
     for (const ref of refs) {
@@ -490,8 +512,8 @@ export class Racks {
         out = smoothstep(0.15 + delay, 0.65 + delay, t) * reach;
         if (r.kind === 'project') out *= 0.35 + 0.65 * ((ref.order * 0.37) % 1);
       }
-      this.local(r, 0, ref.unitY + ref.h / 2, RACK.d / 2 - depth / 2 + 0.014 + out, this.p);
-      this.m.compose(this.p, this.q, this.s.set(RACK.w - 0.16, ref.h - 0.006, depth));
+      this.local(r, 0, ref.unitY + ref.h / 2, RACK.d / 2 - SLED_DEPTH / 2 + SLED_PROUD + out, this.p);
+      this.m.compose(this.p, this.q, this.s.set(RACK.w - 0.16, ref.h - 0.006, SLED_DEPTH));
       this.sleds.setMatrixAt(ref.instance, this.m);
     }
   }

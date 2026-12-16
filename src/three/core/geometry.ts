@@ -21,3 +21,22 @@ export function bakeMerge(meshes: THREE.Mesh[], into: THREE.Object3D, material: 
   into.add(merged);
   return merged;
 }
+
+/** Faces d'une BoxGeometry, dans l'ordre de ses groupes. */
+export const BOX_FACE = { px: 0, nx: 1, py: 2, ny: 3, pz: 4, nz: 5 } as const;
+
+/**
+ * Retire d'une BoxGeometry des faces qu'on ne voit jamais (cachées par un autre objet, ou tournées
+ * vers le bas alors que la caméra reste au-dessus du sol) : moins de pixels à calculer pour rien.
+ */
+export function dropBoxFaces(box: THREE.BoxGeometry, drop: number[]): THREE.BoxGeometry {
+  const index = box.index!;
+  const keep: number[] = [];
+  for (const g of box.groups) {
+    if (drop.includes(g.materialIndex ?? 0)) continue;
+    for (let i = g.start; i < g.start + g.count; i++) keep.push(index.getX(i));
+  }
+  box.setIndex(keep);
+  box.clearGroups();
+  return box;
+}
