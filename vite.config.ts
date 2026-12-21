@@ -105,8 +105,8 @@ function preloadFonts(): Plugin {
 
 /**
  * Sur la page 2D, les liens vers la salle 3D portent la liste des fichiers de la salle (noms hachés) :
- * src/site/boot.ts les précharge quand le visiteur montre son intention d'entrer (survol, focus,
- * appui), pendant l'animation du sas. Rien n'est téléchargé au chargement de la page.
+ * src/site/boot.ts les précharge au clic, pendant l'animation du sas. Rien n'est téléchargé au
+ * chargement de la page ni au simple survol.
  */
 function salleAssets(): Plugin {
   return {
