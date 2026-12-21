@@ -5,8 +5,18 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-/** Finition « caméra » : vignette, grain, léger décalage chromatique sur les bords. */
-const FinishShader = {
+/**
+ * Passe finale : finition « caméra » (vignette, grain, léger décalage chromatique sur les bords),
+ * puis sortie (tone mapping et espace couleur du renderer), en une seule passe plein écran au lieu
+ * de deux (finition + OutputPass).
+ *
+ * La sortie passe par le mécanisme public de three : un ShaderMaterial qui inclut
+ * `tonemapping_fragment` et `colorspace_fragment`, dessiné en dernier à l'écran, reçoit le tone
+ * mapping, l'exposition et l'espace couleur réglés sur le renderer — comme tous les matériaux de three.
+ * Rien n'est recopié du code interne de three : si une version future renomme ces morceaux de shader,
+ * `fusedOutput()` le voit et on repasse automatiquement par OutputPass (même rendu, une passe de plus).
+ */
+const finishShader = (withOutput: boolean) => ({
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
     uTime: { value: 0 },
@@ -31,8 +41,15 @@ const FinishShader = {
       col.rgb *= 1.0 - r2 * uVignette;
       col.rgb += (h(vUv * 800.0 + fract(uTime * 13.0)) - 0.5) * uGrain;
       gl_FragColor = col;
+      ${withOutput ? '#include <tonemapping_fragment>\n      #include <colorspace_fragment>' : ''}
     }`,
-};
+});
+
+/** Les deux morceaux de shader publics dont dépend la passe fusionnée existent-ils dans cette version de three ? */
+export function fusedOutput(): boolean {
+  const chunks = THREE.ShaderChunk as Record<string, string | undefined>;
+  return typeof chunks.tonemapping_fragment === 'string' && typeof chunks.colorspace_fragment === 'string';
+}
 
 export type QualityLevel = 0 | 1 | 2;
 
@@ -66,11 +83,13 @@ export class Post {
     this.level = initial;
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(scene, camera));
+    // bloom de three, utilisé tel quel (API publique) : il s'additionne à l'image dans sa propre passe
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.42, 0.78);
     this.composer.addPass(this.bloom);
-    this.finish = new ShaderPass(FinishShader);
+    const fused = fusedOutput();
+    this.finish = new ShaderPass(finishShader(fused));
     this.composer.addPass(this.finish);
-    this.composer.addPass(new OutputPass());
+    if (!fused) this.composer.addPass(new OutputPass());
   }
 
   get dpr() {

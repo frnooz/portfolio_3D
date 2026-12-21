@@ -234,11 +234,30 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     door?.removeAttribute('href'); // plus un lien : ni focus, ni lien mort
   });
 
+  // clic pour entrer : on précharge la salle pendant que le sas se referme (~0,8 s).
+  // Seulement au clic : un simple survol du lien « 3D » du menu ne télécharge rien.
+  // Rien non plus en mode économie de données.
+  let warmed = false;
+  const warm = (a: HTMLAnchorElement) => {
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (warmed || saveData || !a.href || !a.dataset.salle) return;
+    warmed = true;
+    for (const href of a.dataset.salle.split(' ')) {
+      const l = document.createElement('link');
+      l.rel = 'prefetch';
+      l.href = href;
+      l.crossOrigin = ''; // comme les <link>/<script> de la salle (même origine : réutilisés depuis le cache)
+      document.head.appendChild(l);
+    }
+  };
+
   // le sas se referme sur la page, puis on entre
   for (const a of $$<HTMLAnchorElement>('a[href^="./3d/"]')) {
     a.addEventListener('click', (e) => {
+      // nouvel onglet, ou animations réduites (on entre tout de suite) : pas de sas, pas de préchargement
       if (reduced() || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || !a.href) return;
       e.preventDefault();
+      warm(a);
       document.body.classList.add('leaving');
       window.setTimeout(() => (location.href = a.href), 760);
     });
