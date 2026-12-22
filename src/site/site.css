@@ -111,6 +111,101 @@ html:not(.js) .top {
   list-style: none;
 }
 
+/* l'accueil vivant (vivant.ts) : le film par-dessus la photo, l'heure et le bandeau du grand écran, le robot */
+.film,
+.heure,
+.bandeau,
+.bot,
+.bot-sol {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.film {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vit :is(.film, .heure, .bandeau, .bot, .bot-sol) {
+  opacity: 1;
+  transition: opacity 0.7s;
+}
+.heure,
+.bandeau {
+  font-family: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+.heure {
+  color: #7fe6ff;
+  text-shadow: 0 0 0.5em rgb(92 225 255 / 0.7);
+}
+.bandeau {
+  overflow: hidden;
+  padding-block: 0.3em;
+  color: #a9b5c0;
+}
+.bandeau span {
+  display: inline-block;
+  white-space: pre;
+  animation: bandeau 60s linear infinite paused;
+}
+.vit:not(.fige) .bandeau span {
+  animation-play-state: running;
+}
+@keyframes bandeau {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.bot,
+.bot-sol {
+  z-index: 1;
+  width: 100px;
+  height: 100px;
+  will-change: transform;
+}
+.bot {
+  background: url('/salle/robot.webp') 0 0 / 1600px auto;
+}
+.bot-sol {
+  background:
+    radial-gradient(closest-side, rgb(0 0 0 / 0.75), transparent 42%),
+    radial-gradient(closest-side, rgb(92 225 255 / 0.3), transparent);
+}
+.pause {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: rgb(7 9 11 / 0.72);
+  color: #eef0ee;
+  cursor: pointer;
+}
+.pause::before {
+  content: '';
+  width: 14px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.pause[data-on='true']::before {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
+.pause:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 /* un accès : la même plaque que les étiquettes de la salle 3D, posée sur son objet */
 .tag {
   position: absolute;
@@ -1111,6 +1206,11 @@ html:not(.js) .top {
     color: #000;
   }
   .scene picture,
+  .bot,
+  .bot-sol,
+  .heure,
+  .bandeau,
+  .pause,
   .enter,
   .cs-photo,
   .sas,

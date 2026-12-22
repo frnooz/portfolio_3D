@@ -15,7 +15,7 @@ une photo de la salle où tout se clique, et la **salle 3D**, où l'on pilote un
 
 | Page | Rôle |
 | --- | --- |
-| `/` | **L'accueil** : un seul écran, le nom, les accès, et la salle en photo. Un clic dans l'image ouvre la 3D. Pas de lien vers le CV ici, et Three.js n'y est jamais chargé. |
+| `/` | **L'accueil** : un seul écran, le nom, les accès, et la salle en photo. L'image s'anime : décor filmé, heure réelle, robot qui suit la souris. Un clic dedans ouvre la 3D. Pas de lien vers le CV ici, et Three.js n'y est jamais chargé. |
 | `/projets/` | Trois projets en avant, les autres sur une ligne, puis la porte vers la 3D. Chaque fiche a son adresse : `/projets/#scanopy`. |
 | `/competences/` | Les compétences par domaine, avec les projets qui les montrent. |
 | `/a-propos/` | Présentation, parcours, contact (`#contact`), lien vers le CV. |
@@ -46,6 +46,7 @@ npm run validate       # html-validate + validateur W3C Nu (Java 11 ou plus)
 npm run budget         # JS de chaque page 2D, gzip, librairies comprises (échoue > 80 Ko)
 npm run a11y           # axe-core sur toutes les pages 2D, thèmes sombre et clair, avec et sans animations
 npm run layout         # accueil sur un écran, aucun débordement, anciennes adresses (320 à 2560 px, normal, reduced-motion, sans JS)
+npm run film           # refait le film de l'accueil et le robot détouré → public/salle/ (ffmpeg requis)
 npm run shots          # captures de toutes les pages : 1440×900, 390×844, sombre, clair, reduced-motion, sans JS → ./shots/
 npm run lighthouse     # Lighthouse mobile et desktop sur toutes les pages 2D
 npm run images         # re-photographie la salle 3D → public/salle/ (voir « Les images »)
@@ -134,6 +135,7 @@ src/render/              rendu HTML statique, exécuté par Vite (Node) au build
 src/shared/              commun à la 2D et à la salle : statuts et faits d'un projet
 src/styles/              l'identité : tokens.css (partout), page.css (pages 2D et /cv/)
 src/site/                pages 2D côté navigateur
+  vivant.ts                l'accueil animé (vivant.json : géométrie générée par npm run film)
   boot.ts                  un seul petit script, sans librairie (~3 Ko gzip)
   site.css                 toutes les pages 2D (thème sombre/clair, impression)
 src/cv/                  styles de /cv/ (aucun JS utile)
@@ -172,6 +174,14 @@ Les mêmes couleurs, la même police et les mêmes composants servent aux pages 
 
 ## Les pages 2D
 
+**L'accueil vivant** (`src/site/vivant.ts`). La photo s'affiche d'abord ; une fois la page chargée, un film de 8 secondes en
+boucle, tourné dans la salle 3D, la remplace (`accueil.mp4`, ou `accueil-portrait.mp4` sur un écran en hauteur : moins de 1 Mo).
+Par-dessus, la page dessine l'heure, le bandeau du grand écran et le robot, détouré sous 32 angles (`robot.webp`) : il va vers
+la souris en contournant le bureau, et se promène quand il n'y en a pas. `npm run film` refait le tout, à relancer
+avec `npm run images` quand la salle ou les projets changent.
+Un bouton met l'animation en pause (choix retenu). En animations réduites, en économie de données, sans JavaScript ou si le film
+ne se lit pas, la photo reste.
+
 | Bloc | Contenu |
 | --- | --- |
 | Accueil | La salle en photo (une image en largeur, une en hauteur), toujours à la hauteur de l'écran. Les accès sont posés sur leur objet : Projets sur la première allée, Compétences sur la deuxième, À propos et contact sur le bureau. |
@@ -195,7 +205,7 @@ Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
 - **Le HTML est complet sans JS.** Tout est pré-rendu ; sans JS, le détail des projets est
   affiché directement sous chaque projet.
 - **Aucune librairie** : GSAP et Lenis ont été retirés avec l'ancienne version, trop chargée.
-  JS par page : ~3 Ko gzip.
+  JS par page : ~3 Ko gzip (~7 Ko sur l'accueil, animation comprise).
 - **Aucun contenu inventé** : tout vient de `src/data/`, et les images sont celles de la salle.
 - **Sans WebGL 2** : la porte reste fermée, avec un message clair, et les liens vers la salle
   disparaissent. `/3d/` sans WebGL renvoie sur `/` avec un avis.
