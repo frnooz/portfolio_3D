@@ -6,6 +6,7 @@
  *  - la fiche projet en <dialog> natif (étude de cas), avec lien direct /#id
  *  - la copie de l'e-mail (annoncée aux lecteurs d'écran)
  *  - la section courante dans la navigation (soulignement)
+ *  - le menu des petits écrans (sans JS, le sommaire sous le nom suffit)
  *  - le sas vers la 3D (store à lamelles) et son repli sans WebGL 2
  * Toute l'animation est en CSS ; en reduced-motion, rien ne bouge et rien n'est caché.
  */
@@ -98,6 +99,29 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
     { rootMargin: '-45% 0px -54% 0px' },
   );
   $$('main > section[id]').forEach((s) => io.observe(s));
+}
+
+// ── menu des petits écrans : bouton + liste (Échap, clic dehors ou choix = fermé) ──
+{
+  const btn = $<HTMLButtonElement>('.menu-btn')!;
+  const menu = $('#menu')!;
+  const header = $('.top')!;
+  const set = (open: boolean) => {
+    menu.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  };
+  btn.addEventListener('click', () => set(menu.hidden));
+  // le lien choisi : les ancres (ci-dessous) font défiler et donnent le focus au titre de la section
+  menu.addEventListener('click', (e) => (e.target as Element).closest('a') && set(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || menu.hidden) return;
+    set(false);
+    btn.focus();
+  });
+  document.addEventListener('pointerdown', (e) => !header.contains(e.target as Node) && set(false));
+  header.addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !header.contains(e.relatedTarget as Node)) set(false);
+  });
 }
 
 // ── ancres : le focus suit le défilement (lecteurs d'écran, clavier) ──────
