@@ -20,7 +20,7 @@ function reducedMotionGate(): Promise<void> {
     gate.hidden = false;
     document.getElementById('boot')!.classList.add('is-gated');
     const go = gate.querySelector<HTMLButtonElement>('[data-enter]')!;
-    gate.querySelector<HTMLAnchorElement>('.primary')?.focus();
+    gate.querySelector<HTMLAnchorElement>('.btn')?.focus();
     go.addEventListener('click', () => {
       gate.hidden = true;
       document.getElementById('boot')!.classList.remove('is-gated');

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FONT_DISPLAY, FONT_MONO, textTexture } from '../core/screen';
+import { FONT_DISPLAY, FONT_MONO, PAINT, textTexture } from '../core/screen';
 import { LEGACY, NOC, PROJECT_ROW_Z, RACK, SKILL_ROW_Z, type Layout } from './layout';
 import type { SharedUniforms } from './racks';
 import type { Physics } from '../systems/physics';
@@ -161,12 +161,12 @@ export class Decor {
       new THREE.Mesh(mergeGeometries(cracFronts)!, cracFront),
     );
 
-    // ── marquages au sol (peinture jaune usée) ──
+    // ── marquages au sol : la peinture jaune, couleur et lettres de tout le portfolio ──
     const paint = (text: string, sub: string, x: number, z: number, w: number) => {
       const tex = textTexture(
         [
-          { text, font: `800 92px ${FONT_DISPLAY}`, color: '#e9d48a', y: 62, x: 8 },
-          { text: sub, font: `500 40px ${FONT_MONO}`, color: '#e9d48a', y: 140, x: 12 },
+          { text, font: `expanded 800 96px ${FONT_DISPLAY}`, color: PAINT, y: 60, x: 8 },
+          { text: sub, font: `expanded 700 44px ${FONT_DISPLAY}`, color: PAINT, y: 142, x: 12 },
         ],
         1024,
         176,
@@ -174,7 +174,7 @@ export class Decor {
       const mat = new THREE.MeshBasicMaterial({
         map: tex,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.62,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -2,
@@ -187,13 +187,13 @@ export class Decor {
       this.group.add(m);
     };
     const left = -rowHalf - 0.2;
-    paint('ALLÉE A', 'PROJETS · allée froide', left, PROJECT_ROW_Z + RACK.d / 2 + 2.1, 3.6);
-    paint('ALLÉE B', 'COMPÉTENCES · allée froide', left, SKILL_ROW_Z + RACK.d / 2 + 2.6, 3.6);
-    paint('NOC', 'À PROPOS · supervision', NOC.x + NOC.w / 2 + 0.6, NOC.z + 0.2, 3.0);
-    paint('LEGACY', 'CV · allée chaude', LEGACY.x + LEGACY.w / 2 + 0.7, LEGACY.z + 1.4, 3.0);
+    paint('ALLÉE A', 'PROJETS', left, PROJECT_ROW_Z + RACK.d / 2 + 2.1, 3.6);
+    paint('ALLÉE B', 'COMPÉTENCES', left, SKILL_ROW_Z + RACK.d / 2 + 2.6, 3.6);
+    paint('À PROPOS', '', NOC.x + NOC.w / 2 + 0.6, NOC.z + 0.2, 3.0);
+    paint('CV', '', LEGACY.x + LEGACY.w / 2 + 0.7, LEGACY.z + 1.4, 3.0);
 
     // bandes de délimitation des allées
-    const stripeMat = new THREE.MeshBasicMaterial({ color: '#e9d48a', transparent: true, opacity: 0.22, depthWrite: false });
+    const stripeMat = new THREE.MeshBasicMaterial({ color: PAINT, transparent: true, opacity: 0.45, depthWrite: false });
     this.group.add(
       new THREE.Mesh(
         mergeGeometries(

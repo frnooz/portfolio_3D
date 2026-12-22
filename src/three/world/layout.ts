@@ -61,7 +61,6 @@ export interface RackSpec {
   /** Couleur de la barre de statut. */
   color: string;
   itemId?: string;
-  code: string;
   units: Unit[];
 }
 
@@ -70,8 +69,7 @@ export type ItemKind = 'project' | 'skill' | 'about' | 'cv' | 'fun';
 export interface Item {
   id: string;
   kind: ItemKind;
-  /** Code court affiché (ex : A-01). */
-  code: string;
+  /** Nom affiché sur l'étiquette et dans le plan. */
   label: string;
   /** Centre de la zone qui ouvre la fiche (devant l'objet). */
   x: number;
@@ -171,7 +169,6 @@ export function buildLayout(): Layout {
   projects.forEach((p, i) => {
     const x = (i - (n - 1) / 2) * PROJECT_SPACING;
     const seed = hashString(p.id);
-    const code = `A-${String(i + 1).padStart(2, '0')}`;
     const units =
       p.status === 'slot'
         ? [
@@ -182,10 +179,10 @@ export function buildLayout(): Layout {
     const index = racks.length;
     racks.push({
       index, kind: 'project', x, z: PROJECT_ROW_Z, rot: 0,
-      status: p.status, color: STATUS_COLOR[p.status], itemId: p.id, code, units,
+      status: p.status, color: STATUS_COLOR[p.status], itemId: p.id, units,
     });
     items.push({
-      id: p.id, kind: 'project', code, label: p.short ?? p.title,
+      id: p.id, kind: 'project', label: p.short ?? p.title,
       x, z: PROJECT_ROW_Z + RACK.d / 2 + 1.05, fx: x, fz: PROJECT_ROW_Z,
       px: x + PARK.dx, pz: PROJECT_ROW_Z + RACK.d / 2 + PARK.dz,
       rackIndex: index, project: p,
@@ -201,7 +198,7 @@ export function buildLayout(): Layout {
         const seed = hashString(`${tag}${side}${k}`);
         racks.push({
           index: racks.length, kind: 'filler', x, z: rowZ, rot: 0, status: 'filler',
-          color: STATUS_COLOR.filler, code: `${tag}-${side < 0 ? 'W' : 'E'}${k + 1}`,
+          color: STATUS_COLOR.filler,
           units: fillUnits(seed, 0.8, '#2f9bc0'),
         });
       }
@@ -213,7 +210,6 @@ export function buildLayout(): Layout {
   const m = skillDomains.length;
   skillDomains.forEach((d, i) => {
     const x = (i - (m - 1) / 2) * SKILL_SPACING;
-    const code = `B-${String(i + 1).padStart(2, '0')}`;
     const style: UnitStyle = d.id === 'reseau' ? 2 : d.id === 'methode' ? 1 : 0;
     const units: Unit[] = [];
     let y = RACK_INNER_BOTTOM + U * 3 + 0.01;
@@ -228,10 +224,10 @@ export function buildLayout(): Layout {
     const index = racks.length;
     racks.push({
       index, kind: 'skill', x, z: SKILL_ROW_Z, rot: 0, status: 'skill',
-      color: d.color, itemId: `skill-${d.id}`, code, units,
+      color: d.color, itemId: `skill-${d.id}`, units,
     });
     items.push({
-      id: `skill-${d.id}`, kind: 'skill', code, label: d.title,
+      id: `skill-${d.id}`, kind: 'skill', label: d.title,
       x, z: SKILL_ROW_Z + RACK.d / 2 + 1.05, fx: x, fz: SKILL_ROW_Z,
       px: x + PARK.dx, pz: SKILL_ROW_Z + RACK.d / 2 + PARK.dz,
       rackIndex: index, domain: d,
@@ -241,12 +237,12 @@ export function buildLayout(): Layout {
 
   // ── poste de supervision & legacy ─────────────────────────
   items.push({
-    id: 'a-propos', kind: 'about', code: 'NOC', label: 'À propos',
+    id: 'a-propos', kind: 'about', label: 'À propos',
     x: NOC.x, z: NOC.z + NOC.d / 2 + 1.0, fx: NOC.x, fz: NOC.z,
     px: NOC.x + NOC.w / 2 + 0.75, pz: NOC.z + 0.35,
   });
   items.push({
-    id: 'cv', kind: 'cv', code: 'LEGACY', label: 'CV',
+    id: 'cv', kind: 'cv', label: 'CV',
     x: LEGACY.x, z: LEGACY.z + LEGACY.d / 2 + 1.0, fx: LEGACY.x, fz: LEGACY.z,
     px: LEGACY.x + LEGACY.w / 2 + 0.75, pz: LEGACY.z + LEGACY.d / 2 + 0.6,
   });
@@ -274,7 +270,7 @@ export function buildLayout(): Layout {
     const a = anchor[p.id];
     const s = perso[p.id];
     items.push({
-      id: `perso-${p.id}`, kind: 'fun', code: 'PERSO', label: p.label,
+      id: `perso-${p.id}`, kind: 'fun', label: p.label,
       x: a.x, z: a.z, px: a.x, pz: a.z, fx: s.x, fz: s.z, perso: p, labelY: a.labelY,
     });
   }

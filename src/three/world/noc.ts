@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { profile } from '../../data/profile';
 import { racked as projects } from '../../data/projects';
+import { STATUS } from '../../shared/project';
 import { FONT_DISPLAY, FONT_MONO, ScreenTexture } from '../core/screen';
 import { NOC } from './layout';
 import { bakeMerge } from '../core/geometry';
@@ -175,7 +176,7 @@ function drawTopology(): (g: CanvasRenderingContext2D, t: number, w: number, h: 
 function drawBoard(): (g: CanvasRenderingContext2D, t: number, w: number, h: number) => void {
   const ticker =
     projects
-      .map((p, i) => `A-${String(i + 1).padStart(2, '0')} ${p.hostname} ${p.status === 'online' ? '▲ EN LIGNE' : p.status === 'building' ? '◆ EN COURS' : '○ SLOT LIBRE'}`)
+      .map((p, i) => `A-${String(i + 1).padStart(2, '0')} ${p.hostname} ${{ online: '▲', building: '◆', slot: '○' }[p.status]} ${STATUS[p.status].toUpperCase()}`)
       .join('   ·   ') + '   ·   ';
   return (g, t, w, h) => {
     g.fillStyle = BG;

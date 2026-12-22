@@ -1,10 +1,10 @@
 import { profile } from '../../data/profile';
 import { projects } from '../../data/projects';
 import type { Project, ProjectLink } from '../../data/types';
+import { projectFacts, STATUS } from '../../shared/project';
 import type { Item } from '../world/layout';
 import { prefersReducedMotion } from '../../shared/env';
-import { esc } from '../../shared/html';
-
+import { esc, nbsp } from '../../shared/html';
 
 const paragraphs = (s: string) =>
   s
@@ -12,11 +12,12 @@ const paragraphs = (s: string) =>
     .map((p) => `<p>${esc(p.trim())}</p>`)
     .join('');
 
+const factList = (rows: [string, string][]) =>
+  `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+
 /** Faits + rubriques d'une fiche projet (rubrique vide = rubrique masquée). */
 function projectBody(p: Project): string {
-  const facts = p.facts?.length
-    ? `<dl class="pl-facts">${p.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>`
-    : '';
+  const facts = factList(projectFacts(p));
   const intro = p.description && p.description !== p.tagline ? `<div class="pl-desc">${paragraphs(p.description)}</div>` : '';
   const sections = (p.sections ?? [])
     .filter((s) => s.body || s.list?.length)
@@ -47,21 +48,14 @@ function linkList(links: ProjectLink[]): string {
   return `<ul class="pl-links" role="list">${links
     .map(
       (l) =>
-        `<li><a class="pl-btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ICON[l.kind]}<span>${esc(l.label)}</span><span class="sr-only"> (nouvel onglet)</span></a></li>`,
+        `<li><a class="btn btn--quiet" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ICON[l.kind]}<span>${esc(l.label)}</span><span class="sr-only"> (nouvel onglet)</span></a></li>`,
     )
     .join('')}</ul>`;
 }
 
-const STATUS_TEXT = {
-  online: 'En ligne',
-  building: 'En cours',
-  slot: 'Slot libre',
-} as const;
-
 interface Rendered {
-  code: string;
-  host: string;
-  status: { kind: string; text: string };
+  /** Même étiquette qu'en 2D ; absente quand il n'y a rien d'utile à dire. */
+  status?: { kind: string; text: string };
   title: string;
   tagline: string;
   body: string;
@@ -73,9 +67,7 @@ function render(item: Item): Rendered {
       const p = item.project!;
       if (p.status === 'slot') {
         return {
-          code: `BAIE ${item.code}`,
-          host: p.hostname,
-          status: { kind: 'slot', text: STATUS_TEXT.slot },
+          status: { kind: 'slot', text: STATUS.slot },
           title: p.title,
           tagline: 'Emplacement réservé — prochain déploiement en préparation.',
           body: `<pre class="pl-term" aria-label="Sortie de terminal"><span class="dim">$</span> kubectl get pods -n ${esc(p.hostname)}
@@ -84,17 +76,12 @@ No resources found.
 bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
         };
       }
-      const meta = [p.context, p.year].filter(Boolean).map((s) => esc(s!)).join(' · ');
       return {
-        code: `BAIE ${item.code}`,
-        host: p.hostname,
-        status: { kind: p.status, text: STATUS_TEXT[p.status] },
+        status: { kind: p.status, text: STATUS[p.status] },
         title: p.title,
         tagline: p.tagline,
         body: `
-          ${meta ? `<p class="pl-meta">${meta}</p>` : ''}
           ${projectBody(p)}
-          ${p.stack.length ? `<h3 class="pl-h">Stack</h3><ul class="pl-tags" role="list">${p.stack.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
           ${linkList(p.links)}`,
       };
     }
@@ -103,15 +90,12 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
       const list = d.skills
         .map(
           (k) =>
-            `<li><span><span class="led" style="--c:${esc(d.color)}" aria-hidden="true"></span>${esc(k.name)}</span>${k.note ? `<small class="pl-note">${esc(k.note)}</small>` : ''}${
-              k.projects?.length ? `<small class="pl-used">→ ${k.projects.map((id) => esc(titleOf(id))).join(' · ')}</small>` : ''
+            `<li><span class="pl-name">${esc(k.name)}</span>${k.note ? `<small class="pl-note">${esc(k.note)}</small>` : ''}${
+              k.projects?.length ? `<small class="pl-used">${k.projects.map((id) => esc(titleOf(id))).join(' · ')}</small>` : ''
             }</li>`,
         )
         .join('');
       return {
-        code: `BAIE ${item.code}`,
-        host: d.hostname,
-        status: { kind: 'online', text: `${d.skills.length} services` },
         title: d.title,
         tagline: d.summary,
         body: `<ul class="pl-skills" role="list">${list}</ul><p class="pl-legend">Une compétence = un serveur dans la baie, avec l’endroit où je m’en suis servi.</p>`,
@@ -119,17 +103,14 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
     }
     case 'about':
       return {
-        code: 'NOC',
-        host: 'supervision-01',
-        status: { kind: 'online', text: 'Opérateur en poste' },
         title: profile.name,
         tagline: profile.role,
         body: `
           <div class="pl-desc">${profile.about.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
-          <dl class="pl-facts">${profile.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>
+          ${factList(profile.facts.map((f) => [f.label, f.value]))}
           <h3 class="pl-h">Parcours</h3>
           <ul class="pl-skills" role="list">${profile.timeline
-            .map((t) => `<li><span>${esc(t.title)} · ${esc(t.org)}</span><small>${esc(t.when)}</small></li>`)
+            .map((t) => `<li><span class="pl-name">${esc(t.title)} · ${esc(t.org)}</span><small>${esc(t.when)}</small></li>`)
             .join('')}</ul>
           ${linkList(profile.links)}
           ${profile.email ? `<p class="pl-mail"><a href="mailto:${esc(profile.email)}">${esc(profile.email)}</a></p>` : ''}
@@ -138,9 +119,6 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
     case 'cv': {
       const pdf = profile.cvPdf;
       return {
-        code: 'LEGACY',
-        host: 'legacy-srv-1998',
-        status: { kind: 'legacy', text: 'Uptime : 28 ans' },
         title: 'Curriculum vitæ',
         tagline: 'Le serveur le plus vieux de la salle. Et le seul qui imprime encore.',
         body: `
@@ -148,10 +126,10 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
  ${esc(profile.name.toUpperCase())}
  ${profile.timeline.length} étapes · ${profile.timeline.filter((t) => t.kind === 'experience').length} expériences</pre>
           <p>Formation, expériences, compétences et projets, sur une seule page.</p>
-          <ul class="pl-links" role="list"><li><a class="pl-btn pl-btn--primary" href="../cv/">${ICON.doc}<span>Lire le CV</span></a></li>
+          <ul class="pl-links" role="list"><li><a class="btn" href="../cv/">${ICON.doc}<span>Lire le CV</span></a></li>
           ${
             pdf
-              ? `<li><a class="pl-btn" href="../${esc(pdf.path)}" download="${esc(pdf.fileName)}">${ICON.doc}<span>Télécharger en PDF</span></a></li>`
+              ? `<li><a class="btn btn--quiet" href="../${esc(pdf.path)}" download="${esc(pdf.fileName)}">${ICON.doc}<span>Télécharger en PDF</span></a></li>`
               : ''
           }</ul>`,
       };
@@ -159,8 +137,6 @@ bientôt<span class="caret" aria-hidden="true">▍</span></pre>`,
     case 'fun': {
       const f = item.perso!;
       return {
-        code: 'PERSO',
-        host: f.host,
         status: { kind: 'fun', text: f.status },
         title: f.title,
         tagline: f.tagline,
@@ -224,27 +200,25 @@ export class Panel {
     this.root.innerHTML = `
       <div class="pl-inner">
         <div class="pl-head">
-          <span class="pl-code">${esc(r.code)}</span>
-          <span class="pl-host">${esc(r.host)}</span>
-          <span class="pl-status" data-status="${esc(r.status.kind)}"><span class="led" aria-hidden="true"></span>${esc(r.status.text)}</span>
+          ${r.status ? `<span class="status" data-status="${esc(r.status.kind)}">${esc(r.status.text)}</span>` : ''}
           <button type="button" class="pl-close" data-close aria-label="Fermer le panneau">
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.6"/></svg>
           </button>
         </div>
         <div class="pl-scroll">
           <h2 class="pl-title" id="panel-title" tabindex="-1"></h2>
-          <p class="pl-tagline">${esc(r.tagline)}</p>
-          <div class="pl-body">${r.body}</div>
+          <p class="pl-tagline">${nbsp(esc(r.tagline))}</p>
+          <div class="pl-body">${nbsp(r.body)}</div>
         </div>
         <p class="pl-foot" aria-hidden="true"><kbd>Entrée</kbd> lire · <kbd>Échap</kbd> fermer</p>
       </div>`;
-    scramble(this.root.querySelector('.pl-title')!, r.title);
+    scramble(this.root.querySelector('.pl-title')!, nbsp(r.title));
     this.root.hidden = false;
     // force reflow pour relancer la transition d'entrée
     void this.root.offsetWidth;
     this.root.classList.add('is-open');
     document.body.classList.add('panel-open');
-    this.announcer.textContent = `${r.code} : ${r.title}. Appuie sur Entrée pour lire le détail.`;
+    this.announcer.textContent = `${r.title}. Appuie sur Entrée pour lire le détail.`;
   }
 
   hide() {

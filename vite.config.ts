@@ -42,20 +42,14 @@ function prerender(): Plugin {
 }
 
 /**
- * Précharge les polices réellement utilisées au premier écran de chaque page : elles arrivent avant
- * le premier rendu → pas de changement de police visible ni de décalage.
- *  - / et /cv/ : Space Grotesk (titres), IBM Plex Sans (texte), IBM Plex Mono (étiquettes).
- *    Archivo n'y sert pas : ces pages redéfinissent --font-display.
- *  - /3d/ : rien, comme avant. Mesuré : précharger polices et scène y passait devant ce qui conditionne
- *    le premier affichage de l'écran de boot (FCP et LCP plus tardifs), pour un gain nul à la fermeture.
+ * Précharge la police du premier écran de / et /cv/ (Archivo, la seule) : elle arrive avant le premier
+ * rendu → pas de changement de police visible ni de décalage.
+ *  - /3d/ : rien. Mesuré : précharger polices et scène y passait devant ce qui conditionne le premier
+ *    affichage de l'écran de boot (FCP et LCP plus tardifs), pour un gain nul à la fermeture.
  *  Les polices de la salle (FONTS_3D) servent au préchargement depuis / (voir salleAssets).
  */
-const FONTS_2D = [
-  /space-grotesk-latin-wght-normal-.*\.woff2$/,
-  /ibm-plex-sans-latin-wght-normal-.*\.woff2$/,
-  /ibm-plex-mono-latin-400-normal-.*\.woff2$/,
-];
-const FONTS_3D = [/archivo-latin-wdth-normal-.*\.woff2$/, /ibm-plex-mono-latin-[456]00-normal-.*\.woff2$/];
+const FONTS_2D = [/archivo-latin-wdth-normal-.*\.woff2$/];
+const FONTS_3D = [...FONTS_2D, /ibm-plex-mono-latin-[56]00-normal-.*\.woff2$/];
 
 /** Ce dont on a besoin du bundle (chunks et assets de Rolldown). */
 type Bundle = Record<

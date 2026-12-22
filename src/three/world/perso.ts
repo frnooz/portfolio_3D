@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { PersoId } from '../../data/perso';
 import { damp, rng } from '../core/math';
-import { FONT_DISPLAY, FONT_MONO, textTexture } from '../core/screen';
+import { FONT_DISPLAY, FONT_MONO, PAINT, textTexture } from '../core/screen';
 import type { Layout } from './layout';
 import { boxFromCenter, type Physics } from '../systems/physics';
 
@@ -99,18 +99,18 @@ export class Perso {
     // marquage au sol, côté entrée : le ton est donné
     const tex = textTexture(
       [
-        { text: 'ZONE PERSO', font: `800 92px ${FONT_DISPLAY}`, color: '#ff9fd0', y: 62, x: 8 },
-        { text: 'hors SLA · ne pas redémarrer', font: `500 40px ${FONT_MONO}`, color: '#ff9fd0', y: 140, x: 12 },
+        { text: 'ZONE PERSO', font: `expanded 800 96px ${FONT_DISPLAY}`, color: PAINT, y: 60, x: 8 },
+        { text: 'hors SLA · ne pas redémarrer', font: `expanded 700 44px ${FONT_DISPLAY}`, color: PAINT, y: 142, x: 12 },
       ],
       1024,
       176,
     );
     const paint = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.9, 0.5),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
+      new THREE.PlaneGeometry(2.4, 0.414),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
     );
     paint.rotation.x = -Math.PI / 2;
-    paint.position.set(layout.room.minX + 1.75, 0.006, layout.room.maxZ - 0.5);
+    paint.position.set(layout.room.minX + 1.9, 0.006, layout.room.maxZ - 0.75);
     paint.renderOrder = 1;
     this.group.add(paint);
   }

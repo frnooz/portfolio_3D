@@ -1,4 +1,5 @@
 import { esc } from '../../shared/html';
+import { STATUS } from '../../shared/project';
 import type { Item, Layout } from '../world/layout';
 import { LEGACY, NOC, RACK } from '../world/layout';
 
@@ -54,7 +55,7 @@ export class RoomMap {
       return `<h3 class="map-zone">${z.title}</h3><ul class="map-list" role="list">${zoneItems
         .map(
           (i) =>
-            `<li><button type="button" class="map-go" data-goto="${i.id}"><span class="mg-code">${esc(i.code)}</span><span class="mg-name">${esc(i.label)}${i.project?.status === 'slot' ? ' <small>(à venir)</small>' : ''}</span><span class="mg-check" aria-hidden="true"></span><span class="sr-only mg-sr"></span></button></li>`,
+            `<li><button type="button" class="map-go" data-goto="${i.id}"><span class="mg-name">${esc(i.label)}${i.project?.status === 'slot' ? ` <small>(${STATUS.slot.toLowerCase()})</small>` : ''}</span><span class="mg-check" aria-hidden="true"></span><span class="sr-only mg-sr"></span></button></li>`,
         )
         .join('')}</ul>`;
     }).join('');
