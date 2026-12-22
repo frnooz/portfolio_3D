@@ -4,9 +4,12 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Quality, WINDOW, type QualityLevel } from './quality';
+
+export type { QualityLevel };
 
 /**
- * Passe finale : finition « caméra » (vignette, grain, léger décalage chromatique sur les bords),
+ * Passe finale : finition « caméra » (vignette légère, grain, décalage chromatique à peine visible sur les bords),
  * puis sortie (tone mapping et espace couleur du renderer), en une seule passe plein écran au lieu
  * de deux (finition + OutputPass).
  *
@@ -21,8 +24,8 @@ const finishShader = (withOutput: boolean) => ({
     tDiffuse: { value: null as THREE.Texture | null },
     uTime: { value: 0 },
     uGrain: { value: 0.016 },
-    uVignette: { value: 0.9 },
-    uAberration: { value: 0.012 },
+    uVignette: { value: 0.35 },
+    uAberration: { value: 0.001 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -51,23 +54,22 @@ export function fusedOutput(): boolean {
   return typeof chunks.tonemapping_fragment === 'string' && typeof chunks.colorspace_fragment === 'string';
 }
 
-export type QualityLevel = 0 | 1 | 2;
 
 /**
  * Chaîne de rendu + qualité adaptative.
  *   2 : bloom + finition, DPR jusqu'à 2
  *   1 : bloom demi-résolution, DPR 1.5
  *   0 : rendu direct, DPR 1 (mobiles modestes)
- * On mesure les fps en continu et on descend d'un cran si ça rame.
+ * On mesure les fps en continu : un cran de moins si ça rame, un de plus après une période stable
+ * (voir quality.ts).
  */
 export class Post {
   readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
   private readonly finish: ShaderPass;
-  level: QualityLevel;
+  private readonly quality: Quality;
   private frames = 0;
   private acc = 0;
-  private settle = 3; // on laisse le temps aux shaders de compiler
   private lowStrikes = 0;
   onChange?: (level: QualityLevel, dpr: number) => void;
   onStruggle?: () => void;
@@ -80,7 +82,7 @@ export class Post {
     private camera: THREE.Camera,
     initial: QualityLevel,
   ) {
-    this.level = initial;
+    this.quality = new Quality(initial);
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(scene, camera));
     // bloom de three, utilisé tel quel (API publique) : il s'additionne à l'image dans sa propre passe
@@ -90,6 +92,10 @@ export class Post {
     this.finish = new ShaderPass(finishShader(fused));
     this.composer.addPass(this.finish);
     if (!fused) this.composer.addPass(new OutputPass());
+  }
+
+  get level(): QualityLevel {
+    return this.quality.level;
   }
 
   get dpr() {
@@ -111,13 +117,6 @@ export class Post {
     this.bloom.setSize(Math.round(w * dpr * s), Math.round(h * dpr * s));
   }
 
-  setLevel(level: QualityLevel) {
-    if (level === this.level) return;
-    this.level = level;
-    this.setSize(this.w, this.h);
-    this.onChange?.(level, this.dpr);
-  }
-
   /** Accentue le bloom (allumage de la salle, ping…). */
   set bloomBoost(v: number) {
     this.bloom.strength = 0.6 + v;
@@ -134,17 +133,13 @@ export class Post {
     if (document.hidden) return;
     this.acc += dt;
     this.frames++;
-    if (this.acc < 2) return;
+    if (this.acc < WINDOW) return;
     const fps = this.frames / this.acc;
     this.acc = 0;
     this.frames = 0;
-    if (this.settle > 0) {
-      this.settle--;
-      return;
-    }
-    if (fps < 42 && this.level > 0) {
-      this.setLevel((this.level - 1) as QualityLevel);
-      this.settle = 1;
+    if (this.quality.feed(fps)) {
+      this.setSize(this.w, this.h);
+      this.onChange?.(this.level, this.dpr);
     } else if (fps < 24 && this.level === 0) {
       if (++this.lowStrikes === 2) this.onStruggle?.();
     }
