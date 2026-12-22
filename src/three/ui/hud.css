@@ -424,6 +424,9 @@ kbd {
   padding: 10px 12px;
   background: #070a0d;
 }
+.pl-facts div:last-child:nth-child(odd) {
+  grid-column: 1 / -1; /* nombre impair : la dernière case prend toute la largeur */
+}
 .pl-facts dt {
   font-size: 12px;
   letter-spacing: 0.14em;
@@ -663,15 +666,17 @@ kbd {
   position: absolute;
   left: 0;
   top: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 7px 3px 3px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: max-content;
+  max-width: 122px;
+  padding: 3px 4px;
   background: rgba(4, 6, 8, 0.9);
   border: 1px solid var(--line-strong);
   font-size: 12px;
   line-height: 1.2;
-  white-space: nowrap;
+  text-align: center;
   color: var(--text);
   will-change: transform, opacity;
   transition: opacity 0.25s;
@@ -684,6 +689,17 @@ kbd {
   width: 1px;
   height: 14px;
   background: linear-gradient(var(--line-strong), transparent);
+}
+/* baies projet : serrées, le nom passe sur deux lignes */
+.rack-label--project {
+  max-width: 84px;
+}
+/* survolée : devant les autres, cerclée de la couleur d'accent */
+.rack-label.is-hover {
+  z-index: 1;
+  border-color: var(--info);
+  background: #04121a;
+  box-shadow: 0 0 0 1px var(--info);
 }
 .rl-code {
   padding: 1px 5px;
@@ -702,12 +718,16 @@ kbd {
 .rack-label.is-far .rl-name {
   display: none;
 }
-.rack-label.is-far {
-  padding-right: 3px;
-}
 .rack-label.is-visited .rl-name::after {
   content: ' ✓';
   color: var(--ok);
+}
+
+@media (max-width: 760px) {
+  .rack-label--project {
+    max-width: 76px;
+    padding: 3px 1px;
+  }
 }
 
 /* ── joystick tactile ──────────────────────────────────── */
@@ -774,13 +794,13 @@ kbd {
   }
 }
 
-/* ── toast ─────────────────────────────────────────────── */
+/* ── notification : en bas, au-dessus de l'aide ; jamais sur le nom, les boutons ou les noms des baies ─────────────────────────────────────────────── */
 .toast {
   position: fixed;
-  top: 18px;
-  left: 50%;
+  left: 10px;
+  bottom: 92px;
   z-index: 40;
-  max-width: min(520px, calc(100vw - 32px));
+  max-width: min(520px, calc(62vw - 48px));
   padding: 10px 16px 10px 14px;
   border: 1px solid var(--line-strong);
   border-left: 3px solid var(--info);
@@ -788,13 +808,13 @@ kbd {
   font-size: 13px;
   color: var(--text);
   opacity: 0;
-  transform: translate(-50%, -12px);
+  transform: translateY(12px);
   transition: opacity 0.25s, transform 0.35s var(--ease-out);
   pointer-events: none;
 }
 .toast.is-on {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: none;
 }
 .toast[data-tone='ok'] {
   border-left-color: var(--ok);
@@ -803,17 +823,10 @@ kbd {
   border-left-color: var(--warn);
 }
 
-/* petits et moyens écrans : en bas, au-dessus de l'aide, jamais sur le nom ni sur les boutons */
-@media (max-width: 1439px) {
-  .toast {
-    top: auto;
-    left: 10px;
-    bottom: 92px;
-    max-width: min(520px, calc(62vw - 48px));
-    transform: translateY(12px);
-  }
-  .toast.is-on {
-    transform: none;
+/* l'aide clavier tient sur une ligne */
+@media (min-width: 1100px) {
+  body:not(.panel-open) .toast {
+    bottom: 62px;
   }
 }
 /* même seuil que la fiche « tiroir » : la notification se pose au-dessus d'elle */

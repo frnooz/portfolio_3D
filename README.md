@@ -13,7 +13,7 @@ de maintenance.
 
 | Le sas vers la 3D | La salle 3D |
 | --- | --- |
-| ![La porte du sas vers la salle 3D](docs/2d-sas.jpg) | ![La salle serveur : le robot devant la baie A-02, panneau du projet ouvert](docs/salle.jpg) |
+| ![La porte du sas vers la salle 3D](docs/2d-sas.jpg) | ![L'arrivée dans la salle serveur : les sept baies projet, le poste NOC et le robot](docs/salle.jpg) |
 
 | Page | Rôle |
 | --- | --- |
@@ -196,9 +196,15 @@ Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
 | Fermer le panneau | `Échap` | bouton × |
 | Ping | `Espace` | — |
 
+À l'arrivée, le robot, le poste NOC et la première allée tiennent dans l'image : **allée A = les projets**,
+juste devant l'entrée ; **allée B = les compétences**, derrière ; le CV (legacy) au fond.
+Le nom de chaque baie est écrit au-dessus d'elle ; si deux étiquettes se gênent, la plus loin du robot se
+réduit à son code. Au survol, la baie s'allume et son étiquette passe devant.
+
 Approche une baie : elle s'ouvre, ses serveurs glissent hors des rails et le panneau apparaît.
 En pilote automatique, le robot n'ouvre que sa destination : les baies croisées en route restent fermées
-et ne comptent pas dans l'inventaire.
+et ne comptent pas dans l'inventaire. Il se gare à côté de l'objet, pour ne pas le cacher, et les néons
+s'effacent devant lui tant que la fiche est ouverte.
 Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#scanopy`)… et une commande à ne pas taper.
 
 ### L'appart (coin perso)
@@ -215,7 +221,7 @@ contre le mur du fond.
   de câbles, coin TV (console, pouf, étagère, horloge), coin café (machine, frigo, bocaux).
 - Des plantes un peu partout.
 
-Quatre objets réagissent quand le robot s'en approche (textes dans `src/data/perso.ts`) :
+Quatre objets, cliquables comme les baies, réagissent quand le robot s'en approche (textes dans `src/data/perso.ts`) :
 
 | Objet | Réaction |
 | --- | --- |
@@ -239,12 +245,15 @@ code et fusionné par matériau (une quinzaine de draw calls), sans aucun modèl
   Clignotement des LEDs 100 % GPU.
 - **Physique maison** : cercle contre boîtes, avec glissement le long des obstacles.
   **Pathfinding A\*** sur grille de 25 cm pour le pilote automatique.
-- **Post-process** : bloom en demi-résolution, vignette, grain. **Qualité adaptative**
-  sur 3 niveaux selon les fps mesurés (résolution, bloom, effets volumétriques).
+- **Post-process** : bloom en demi-résolution, vignette légère, grain. **Qualité adaptative**
+  sur 3 niveaux selon les fps mesurés (résolution, bloom, effets volumétriques) : elle descend tout de
+  suite si ça rame, et remonte d'un cran après 10 s stables. Chaque remontée ratée double l'attente, et la
+  troisième est la dernière : pas d'oscillation (`systems/quality.ts`).
   Une alerte propose la version 2D si l'appareil n'arrive pas à suivre.
 - **Son 100 % Web Audio** (ventilation, ronflement 50 Hz, turbine du robot), coupé par défaut.
 - **Écran de boot honnête** : chaque `[ OK ]` attend une vraie étape (import de three.js,
-  polices, construction de la scène, compilation des shaders).
+  polices, construction de la scène, compilation des shaders), puis il reste au plus 0,7 s de mise en scène.
+  Dès la deuxième visite : pas d'attente ajoutée et intro accélérée (1,6 s au lieu de 3,9 s).
 
 > Une réécriture « perf » du post-process 3D a été tentée (commit `6dcc2c0`) puis retirée :
 > hors périmètre de la refonte 2D, et rendu flou (résolution tombée à 50 %) sur les machines lentes.
@@ -274,7 +283,7 @@ code et fusionné par matériau (une quinzaine de draw calls), sans aucun modèl
   visiteur. S'il entre quand même, la salle passe en mode calme : pas d'intro, de secousse, de
   clignotement ni de mouvement décoratif ; le robot et la caméra se déplacent normalement.
 - HUD de la salle : texte de 12 px minimum sur fond sombre presque opaque (≥ 4,5:1 quel que soit le
-  décor). Sous 1440 px, les notifications passent en bas de l'écran, au-dessus de la fiche et de l'aide.
+  décor). Les notifications s'affichent en bas, au-dessus de l'aide (et de la fiche en mobile).
 - Thème clair automatique (`prefers-color-scheme`) et styles d'impression sur `/` et `/cv/`.
 
 ## Déploiement

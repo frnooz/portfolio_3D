@@ -192,7 +192,7 @@ export class Room {
       uPingAmt: { value: 0 },
       uCold: {
         value: [
-          // allée A (devant les projets) et allée B (devant les compétences)
+          // allée du fond, puis première allée
           new THREE.Vector4(-layout.rowHalf, layout.rowHalf, -6.55, -2.0),
           new THREE.Vector4(-layout.rowHalf, layout.rowHalf, -0.55, 3.0),
         ],

@@ -60,8 +60,8 @@ export class Cables {
         { x: r.x, z: front - 0.05 },
       ]);
     }
-    // jonction NOC → allée B
-    paths.push([{ x: NOC.x, z: NOC.z - NOC.d / 2 }, { x: NOC.x, z: runB }]);
+    // jonction NOC → première allée
+    paths.push([{ x: NOC.x, z: NOC.z - NOC.d / 2 }, { x: NOC.x, z: Math.max(runA, runB) }]);
 
     // ruban plat : 2 sommets par point, attribut de distance le long du câble
     const pos: number[] = [];

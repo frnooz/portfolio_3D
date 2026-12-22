@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { damp } from '../core/math';
+import { damp, smoothstep } from '../core/math';
 
 /**
  * Caméra 3/4 façon maquette : angle fixe (pas de mal de mer), suit le robot avec
@@ -24,7 +24,8 @@ export class CameraRig {
   readonly cinePos = new THREE.Vector3();
   readonly cineLook = new THREE.Vector3();
 
-  constructor(aspect: number) {
+  /** `south` : bord de la salle côté entrée ; la caméra ne cadre pas le vide au-delà. */
+  constructor(aspect: number, private readonly south: number) {
     this.camera = new THREE.PerspectiveCamera(34, aspect, 0.5, 120);
   }
 
@@ -36,9 +37,26 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * Recule la cible vers le fond si le bas de l'image dépasse le bord sud de la salle.
+   * En portrait on tolère un peu plus de marge : la notification et l'aide tactile s'y posent.
+   */
+  private keepInside(p: THREE.Vector3) {
+    const half = THREE.MathUtils.degToRad(this.camera.fov / 2);
+    const down = Math.atan2(this.dir.y, this.dir.z) + half; // pente du rayon du bas de l'image
+    const reach = this.distance * this.dir.z - (p.y + this.distance * this.dir.y) / Math.tan(down);
+    p.z = Math.min(p.z, this.south + (this.camera.aspect < 1 ? 2.4 : 0.4) - reach);
+  }
+
+  private wide(z: number) {
+    return this.camera.aspect < 1 ? 1 : 1 + 0.17 * smoothstep(this.south - 3.6, this.south - 1.4, z);
+  }
+
   snap(to: THREE.Vector3) {
     this.target.copy(to);
+    this.zoom = this.wide(to.z);
     this.distance = this.baseDistance * this.zoom;
+    this.keepInside(this.target);
     this.camera.position.copy(this.target).addScaledVector(this.dir, this.distance);
     this.camera.lookAt(this.target);
   }
@@ -55,10 +73,13 @@ export class CameraRig {
     // portrait : on cadre plus loin vers le fond de la salle (sinon la moitié basse est vide)
     if (this.camera.aspect < 0.85) this.desired.z -= (0.85 - this.camera.aspect) * 9;
     if (focus) {
-      this.desired.lerp(focus, 0.35);
+      // le robot est garé à côté : on cadre surtout l'objet
+      this.desired.lerp(focus, 0.6);
       this.desired.y = 0.9;
     }
-    this.zoom = damp(this.zoom, focus ? (compact ? 0.86 : 0.78) : 1, 2.5, dt);
+    this.keepInside(this.desired);
+    // à l'entrée, en paysage, on recule un peu : le robot, le NOC et la rangée de projets tiennent dans l'image
+    this.zoom = damp(this.zoom, focus ? (compact ? 0.86 : 0.78) : this.wide(robot.z), 2.5, dt);
     this.sideTarget = side ? 1 : 0;
     this.sideShift = damp(this.sideShift, this.sideTarget, 3, dt);
 

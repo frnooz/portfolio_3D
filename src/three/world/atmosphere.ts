@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import type { Layout } from './layout';
-import { PROJECT_ROW_Z, RACK, SKILL_ROW_Z } from './layout';
+import { BACK_ROW_Z, FRONT_ROW_Z, RACK } from './layout';
 import type { SharedUniforms } from './racks';
 
 /** Rangées de néons : z de l'allée, couleur, et si c'est l'allée chaude. */
 export function lightRows(layout: Layout) {
-  const aisleA = (PROJECT_ROW_Z + RACK.d / 2 + (SKILL_ROW_Z - RACK.d / 2)) / 2;
-  const aisleB = SKILL_ROW_Z + RACK.d / 2 + 2.1;
-  const hot = (PROJECT_ROW_Z - RACK.d / 2 + layout.room.minZ + 1.6) / 2;
+  const middle = (BACK_ROW_Z + RACK.d / 2 + (FRONT_ROW_Z - RACK.d / 2)) / 2;
+  const front = FRONT_ROW_Z + RACK.d / 2 + 2.1;
+  const hot = (BACK_ROW_Z - RACK.d / 2 + layout.room.minZ + 1.6) / 2;
   return [
-    { z: aisleA, color: new THREE.Color('#cfe9ff'), hot: false },
-    { z: aisleB, color: new THREE.Color('#cfe9ff'), hot: false },
+    { z: middle, color: new THREE.Color('#cfe9ff'), hot: false },
+    { z: front, color: new THREE.Color('#cfe9ff'), hot: false },
     { z: hot, color: new THREE.Color('#ffb36b'), hot: true },
   ];
 }
@@ -29,6 +29,8 @@ export class Atmosphere {
   private readonly mist: THREE.InstancedMesh;
   private readonly tubes: THREE.InstancedMesh;
   private readonly tubeMat: THREE.ShaderMaterial;
+  /** Sujet à dégager : position à l'écran (NDC), intensité, format de l'image. */
+  private readonly subject = { value: new THREE.Vector4(0, 0, 0, 1) };
 
   constructor(layout: Layout, private readonly u: SharedUniforms) {
     const rows = lightRows(layout);
@@ -39,26 +41,33 @@ export class Atmosphere {
 
     // ── tubes néon ──
     this.tubeMat = new THREE.ShaderMaterial({
-      uniforms: { ...u },
+      uniforms: { ...u, uSubject: this.subject },
+      transparent: true,
+      depthWrite: false,
       vertexShader: /* glsl */ `
         attribute vec3 aColor;
         varying vec3 vColor;
         varying vec3 vW;
+        varying vec4 vClip;
         void main(){
           vColor = aColor;
           vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
           vW = w.xyz;
-          gl_Position = projectionMatrix * viewMatrix * w;
+          vClip = projectionMatrix * viewMatrix * w;
+          gl_Position = vClip;
         }`,
       fragmentShader: /* glsl */ `
-        uniform float uPowerRadius; uniform vec2 uPowerOrigin; uniform float uTime;
-        varying vec3 vColor; varying vec3 vW;
+        uniform float uPowerRadius; uniform vec2 uPowerOrigin; uniform float uTime; uniform vec4 uSubject;
+        varying vec3 vColor; varying vec3 vW; varying vec4 vClip;
         void main(){
           float d = distance(vW.xz, uPowerOrigin);
           float on = smoothstep(uPowerRadius, uPowerRadius - 1.5, d);
           // scintillement de néon à l'allumage
           float flick = mix(step(0.5, fract(sin(floor(uTime * 24.0) + vW.x * 7.0) * 437.0)), 1.0, smoothstep(uPowerRadius - 1.5, uPowerRadius - 4.0, d));
-          gl_FragColor = vec4(vColor * 1.05 * on * flick, 1.0);
+          // fiche ouverte : le néon s'efface là où il passe devant l'objet montré
+          vec2 q = (vClip.xy / vClip.w - uSubject.xy) * vec2(uSubject.w, 1.0);
+          float hide = uSubject.z * (1.0 - smoothstep(0.35, 0.6, length(q)));
+          gl_FragColor = vec4(vColor * 1.05 * on * flick, 1.0 - hide * 0.94);
         }`,
     });
     const tubeGeo = new THREE.BoxGeometry(1.0, 0.03, 0.06);
@@ -204,7 +213,7 @@ export class Atmosphere {
           gl_FragColor = vec4(vec3(0.45, 0.8, 1.0) * a, 1.0);
         }`,
     });
-    const mistZs = [PROJECT_ROW_Z + RACK.d / 2 + 0.8, SKILL_ROW_Z + RACK.d / 2 + 0.8];
+    const mistZs = [BACK_ROW_Z + RACK.d / 2 + 0.8, FRONT_ROW_Z + RACK.d / 2 + 0.8];
     const layers = [0.08, 0.32];
     this.mist = new THREE.InstancedMesh(mistGeo, mistMat, mistZs.length * layers.length);
     let k = 0;
@@ -219,6 +228,11 @@ export class Atmosphere {
     this.mist.frustumCulled = false;
 
     this.group.add(this.tubes, this.cones, this.dust, this.mist);
+  }
+
+  /** Objet montré par la fiche ouverte, en coordonnées d'écran : les néons s'estompent devant lui. */
+  setSubject(x: number, y: number, amount: number, aspect: number) {
+    this.subject.value.set(x, y, amount, aspect);
   }
 
   /** Les effets les plus coûteux (overdraw) se coupent en qualité basse. */
