@@ -9,6 +9,8 @@ const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
  * Les lignes « [ OK ] » des vraies étapes (chargement de three.js, polices,
  * construction de la salle, compilation des shaders) attendent le vrai travail :
  * la barre de progression ne ment pas.
+ * Rien n'est attendu pour la forme : l'écran dure ce que dure le chargement, avec un minimum d'environ
+ * une seconde à la première visite pour qu'il se lise. Ensuite (`brief`), il s'efface dès que c'est prêt.
  */
 export class Boot {
   private readonly root: HTMLElement;
@@ -23,8 +25,10 @@ export class Boot {
   private skipped = false;
   private readonly t0 = performance.now();
   private bootTime = 0;
+  /** Passé cette heure, plus aucune pause : les dernières lignes s'affichent d'un coup. */
+  private deadline = Infinity;
 
-  constructor(totalTasks: number) {
+  constructor(totalTasks: number, private readonly brief = false) {
     this.root = document.getElementById('boot')!;
     this.logEl = this.root.querySelector('.boot-log')!;
     this.bar = this.root.querySelector('.boot-bar')!;
@@ -51,8 +55,14 @@ export class Boot {
     return this.skipped;
   }
 
+  /** Le vrai chargement est fini : il reste au plus `ms` de mise en scène. */
+  loaded(ms: number) {
+    this.deadline = performance.now() + ms;
+  }
+
   private delay(ms: number) {
-    return this.fast || this.skipped ? Promise.resolve() : wait(ms);
+    const late = performance.now() >= this.deadline;
+    return this.fast || this.brief || this.skipped || late ? Promise.resolve() : wait(ms);
   }
 
   private stamp() {
@@ -96,7 +106,7 @@ export class Boot {
     for (const [l, t] of lines) {
       this.enqueue(async () => {
         this.line(l, t);
-        await this.delay(t === 'title' ? 140 : 38);
+        await this.delay(t === 'title' ? 60 : 18);
       });
     }
     return this.queue;
@@ -118,7 +128,7 @@ export class Boot {
             el.className = 'bl bl-ok';
             el.innerHTML = `<span class="st">[  OK  ]</span> ${label}${detail ? ` <span class="dim">— ${detail}</span>` : ''}`;
           }
-          await this.delay(60);
+          await this.delay(20);
         });
       },
     };
@@ -127,7 +137,7 @@ export class Boot {
   service(label: string) {
     return this.enqueue(async () => {
       this.line(`<span class="st">[  OK  ]</span> ${label}`, 'ok');
-      await this.delay(45);
+      await this.delay(20);
     });
   }
 
@@ -146,30 +156,31 @@ export class Boot {
       const el = this.line('dc-01 login: ', 'plain');
       for (const ch of 'visiteur') {
         el.textContent += ch;
-        await this.delay(55);
+        await this.delay(18);
       }
       const pw = this.line('Mot de passe : ', 'plain');
       for (let i = 0; i < 8; i++) {
         pw.textContent += '•';
-        await this.delay(30);
+        await this.delay(9);
       }
-      await this.delay(180);
+      await this.delay(40);
       this.line(`Bienvenue. Dernière connexion : ${new Date().toLocaleString('fr-FR')}`, 'ok');
-      await this.delay(380);
+      await this.delay(120);
     });
   }
 
   /** Garde l'écran au moins `ms` au total (sauf si on passe), pour que le boot se lise. */
   async atLeast(ms: number) {
     await this.queue;
-    while (!this.skipped && !this.fast && performance.now() - this.t0 < ms) await wait(50);
+    while (!this.skipped && !this.fast && !this.brief && performance.now() - this.t0 < ms) await wait(50);
   }
 
   /** Extinction façon tube cathodique, puis on rend la main à la scène. */
   async close() {
     window.removeEventListener('keydown', this.onKey);
-    this.root.classList.add(this.fast ? 'is-fade' : 'is-off');
-    await wait(this.fast ? 250 : 650);
+    const fade = this.fast || this.brief;
+    this.root.classList.add(fade ? 'is-fade' : 'is-off');
+    await wait(fade ? 250 : 650);
     this.root.hidden = true;
   }
 }

@@ -16,6 +16,9 @@ export interface SharedUniforms {
   /** Index de la baie active (-1 = aucune). */
   uActive: { value: number };
   uActiveAmt: { value: number };
+  /** Baie survolée à la souris. */
+  uHover: { value: number };
+  uHoverAmt: { value: number };
   /** Allumage progressif de la salle (rayon de l'onde, en mètres). */
   uPowerRadius: { value: number };
   uPowerOrigin: { value: THREE.Vector2 };
@@ -26,6 +29,8 @@ export function createSharedUniforms(): SharedUniforms {
     uTime: { value: 0 },
     uActive: { value: -1 },
     uActiveAmt: { value: 0 },
+    uHover: { value: -1 },
+    uHoverAmt: { value: 0 },
     uPowerRadius: { value: 999 },
     uPowerOrigin: { value: new THREE.Vector2(0, 8) },
   };
@@ -35,6 +40,8 @@ const GLSL_COMMON = /* glsl */ `
   uniform float uTime;
   uniform float uActive;
   uniform float uActiveAmt;
+  uniform float uHover;
+  uniform float uHoverAmt;
   uniform float uPowerRadius;
   uniform vec2 uPowerOrigin;
   float h11(float n){ return fract(sin(n) * 43758.5453123); }
@@ -99,6 +106,7 @@ function sledMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
         {
           float power = powerAt(vWPos);
           float act = (abs(vRack - uActive) < 0.5) ? uActiveAmt : 0.0;
+          float hov = (abs(vRack - uHover) < 0.5) ? uHoverAmt : 0.0;
           vec2 p = vFace * vDims;           // mètres sur la façade
           float W = vDims.x, H = vDims.y;
           vec3 leds = vec3(0.0);
@@ -161,11 +169,11 @@ function sledMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
             // baie active : liseré lumineux
             leds += vec3(0.36, 0.88, 1.0) * clamp(rim, 0.0, 1.0) * act * 0.12;
           }
-          totalEmissiveRadiance += leds * (5.5 + act * 1.5) * power;
+          totalEmissiveRadiance += leds * (5.5 + act * 1.5 + hov * 5.0) * power;
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'sled-v2';
+  mat.customProgramCacheKey = () => 'sled-v3';
   return mat;
 }
 
@@ -215,12 +223,13 @@ function bodyMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
         {
           float power = powerAt(vWPos);
           float act = (abs(vRack - uActive) < 0.5) ? uActiveAmt : 0.0;
+          float hov = (abs(vRack - uHover) < 0.5) ? uHoverAmt : 0.0;
           float isFront = step(0.5, vObjN.z) * step(RD * 0.5 - 0.001, vObj.z);
           // barre de statut en haut de la façade
           float strip = isFront * step(RH - 0.115, vObj.y) * step(vObj.y, RH - 0.075) * step(abs(vObj.x), RW * 0.5 - 0.1);
           float pulse = mix(1.0, 0.35 + 0.65 * (0.5 + 0.5 * sin(uTime * 2.4)), vPulse);
           vec3 sc = mix(vStatus, vec3(0.36, 0.88, 1.0), act);
-          totalEmissiveRadiance += sc * strip * pulse * (2.6 + act * 1.6) * power;
+          totalEmissiveRadiance += sc * strip * pulse * (2.6 + act * 1.6 + hov * 3.4) * power;
           // rails de montage (visibles porte ouverte)
           float rail = isFront * step(RW * 0.5 - 0.13, abs(vObj.x)) * step(abs(vObj.x), RW * 0.5 - 0.07);
           float holes = rail * step(0.5, fract(vObj.y / 0.023)) * step(0.5, fract((abs(vObj.x) - 0.08) / 0.03));
@@ -234,7 +243,9 @@ function bodyMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.18, 0.2), isTop * 0.85);
           diffuseColor.rgb *= 1.0 - vents * 0.55;
           float topStrip = isTop * step(RD * 0.5 - 0.075, vObj.z) * step(abs(vObj.x), RW * 0.5 - 0.06);
-          totalEmissiveRadiance += sc * topStrip * pulse * (1.6 + act * 1.6) * power;
+          totalEmissiveRadiance += sc * topStrip * pulse * (1.6 + act * 1.6 + hov * 3.4) * power;
+          // survol : le toit s'éclaire (c'est la face la mieux vue de la caméra)
+          totalEmissiveRadiance += mix(vec3(0.36, 0.88, 1.0), vStatus, 0.4) * isTop * hov * 0.22 * power;
           // panneaux latéraux : rainures verticales
           float side = step(0.5, abs(vObjN.x));
           float groove = side * step(0.94, fract(vObj.z / 0.2));
@@ -242,7 +253,7 @@ function bodyMaterial(u: SharedUniforms): THREE.MeshStandardMaterial {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => 'rackbody-v1';
+  mat.customProgramCacheKey = () => 'rackbody-v2';
   return mat;
 }
 

@@ -187,8 +187,8 @@ export class Decor {
       this.group.add(m);
     };
     const left = -rowHalf - 0.2;
-    paint('ALLÉE A', 'PROJETS · allée froide', left, PROJECT_ROW_Z + RACK.d / 2 + 2.6, 3.6);
-    paint('ALLÉE B', 'COMPÉTENCES · allée froide', left, SKILL_ROW_Z + RACK.d / 2 + 2.1, 3.6);
+    paint('ALLÉE A', 'PROJETS · allée froide', left, PROJECT_ROW_Z + RACK.d / 2 + 2.1, 3.6);
+    paint('ALLÉE B', 'COMPÉTENCES · allée froide', left, SKILL_ROW_Z + RACK.d / 2 + 2.6, 3.6);
     paint('NOC', 'À PROPOS · supervision', NOC.x + NOC.w / 2 + 0.6, NOC.z + 0.2, 3.0);
     paint('LEGACY', 'CV · allée chaude', LEGACY.x + LEGACY.w / 2 + 0.7, LEGACY.z + 1.4, 3.0);
 

@@ -227,8 +227,13 @@ export class Noc {
 
   constructor() {
     this.group.position.set(NOC.x, 0, NOC.z);
-    const metal = new THREE.MeshStandardMaterial({ color: '#20272e', roughness: 0.45, metalness: 0.6 });
-    const darker = new THREE.MeshStandardMaterial({ color: '#0f1317', roughness: 0.7, metalness: 0.3 });
+    const metal = new THREE.MeshStandardMaterial({ color: '#4a5661', roughness: 0.6, metalness: 0.15 });
+    const darker = new THREE.MeshStandardMaterial({ color: '#1b2229', roughness: 0.7, metalness: 0.1 });
+
+    // une lampe au-dessus du poste : c'est la première chose qu'on voit en entrant
+    const lamp = new THREE.PointLight('#dcecff', 16, 6.5, 1.7);
+    lamp.position.set(0, 3.5, 1.7);
+    this.group.add(lamp);
 
     // bureau
     const parts: THREE.BufferGeometry[] = [];
@@ -241,8 +246,8 @@ export class Noc {
     add(new THREE.BoxGeometry(0.06, 0.78, NOC.d - 0.1), -NOC.w / 2 + 0.05, 0.39, 0);
     add(new THREE.BoxGeometry(0.06, 0.78, NOC.d - 0.1), NOC.w / 2 - 0.05, 0.39, 0);
     // potences du grand écran
-    add(new THREE.BoxGeometry(0.08, 2.0, 0.08), -1.55, 1.85, -0.42);
-    add(new THREE.BoxGeometry(0.08, 2.0, 0.08), 1.55, 1.85, -0.42);
+    add(new THREE.BoxGeometry(0.08, 1.75, 0.08), -1.55, 1.7, -0.42);
+    add(new THREE.BoxGeometry(0.08, 1.75, 0.08), 1.55, 1.7, -0.42);
     const desk = new THREE.Mesh(mergeGeometries(parts)!, metal);
     this.group.add(desk);
     this.pickables.push(desk);
@@ -260,7 +265,7 @@ export class Noc {
       const mon = new THREE.Group();
       mon.position.set(s * 1.05, 1.18, -0.18 + Math.abs(s) * 0.08);
       mon.rotation.y = -s * 0.32;
-      mon.rotation.x = -0.08;
+      mon.rotation.x = -0.42; // inclinés vers la caméra, qui regarde d'en haut
       const shell = new THREE.Mesh(monGeo, darker);
       mon.add(shell);
       const screen = new ScreenTexture(512, 300, draws[i], i === 1 ? 10 : 6);
@@ -278,11 +283,13 @@ export class Noc {
     // grand panneau de supervision
     const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.86, 0.08), darker);
     board.position.set(0, 2.62, -0.42);
+    board.rotation.x = -0.5;
     this.group.add(board);
     const boardScreen = new ScreenTexture(1024, 256, drawBoard(), 4);
     this.screens.push(boardScreen);
     const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.8), boardScreen.material(1.35));
-    boardFace.position.set(0, 2.62, -0.375);
+    boardFace.position.copy(board.position).add(new THREE.Vector3(0, 0.045 * Math.sin(0.5), 0.045 * Math.cos(0.5)));
+    boardFace.rotation.x = board.rotation.x;
     this.group.add(boardFace);
 
     // clavier + tasse de café (indispensable en salle serveur)

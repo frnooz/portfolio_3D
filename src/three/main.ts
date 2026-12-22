@@ -1,7 +1,7 @@
 import '../styles/tokens.css';
 import './ui/hud.css';
 import './ui/boot.css';
-import { hasWebGL, prefersReducedMotion } from '../shared/env';
+import { hasWebGL, prefersReducedMotion, store } from '../shared/env';
 import { Boot } from './ui/boot';
 import { racked } from '../data/projects';
 import { skillDomains } from '../data/skills';
@@ -37,7 +37,9 @@ async function run() {
   if (prefersReducedMotion()) await reducedMotionGate();
 
   const racksCount = racked.length + skillDomains.length;
-  const boot = new Boot(5);
+  // déjà venu : boot sans mise en scène, intro accélérée
+  const known = store.get('dc01-visited') === '1';
+  const boot = new Boot(5, known);
   void boot.post(racksCount);
 
   // la scène (et three.js) n'est chargée qu'ici, à la demande
@@ -63,6 +65,7 @@ async function run() {
 
   const shaders = boot.task('Compilation des shaders');
   await xp.compile();
+  boot.loaded(700);
   await shaders.ok();
 
   await boot.service('Started <b>led-blink.service</b> — 100 % GPU');
@@ -70,9 +73,10 @@ async function run() {
   const robot = boot.task('Réveil du robot de maintenance');
   await robot.ok('rob-01 en ligne');
   await boot.login();
-  await boot.atLeast(2600);
+  await boot.atLeast(1000);
 
-  xp.start({ intro: !boot.wasSkipped && !prefersReducedMotion() });
+  xp.start({ intro: !boot.wasSkipped && !prefersReducedMotion(), short: known });
+  store.set('dc01-visited', '1');
   await boot.close();
 }
 

@@ -54,6 +54,8 @@ export class Experience {
   private readonly keyLight: THREE.DirectionalLight;
   private introOn = false;
   private introT = 0;
+  /** Vitesse de l'intro : accélérée dès la deuxième visite. */
+  private introRate = 1;
   private woke = false;
   private readonly initialHash = window.location.hash;
   private readonly pingOrigin = new THREE.Vector2();
@@ -68,6 +70,8 @@ export class Experience {
   private readonly calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly move = { x: 0, z: 0 };
   private readonly focus = new THREE.Vector3();
+  private readonly seen = new THREE.Vector3();
+  private subjectAmt = 0;
   private compact = false;
   private w = 1;
   private h = 1;
@@ -76,6 +80,8 @@ export class Experience {
   private path: { x: number; z: number }[] | null = null;
   /** Destination du trajet en cours (`null` : un simple point du sol). */
   private goal: Item | null = null;
+  /** Le robot vient d'être garé ici : la fiche reste celle-là jusqu'au prochain déplacement. */
+  private parked: Item | null = null;
   private readonly dots: THREE.InstancedMesh;
   private dotIndex = 0;
   private dotCount = 0;
@@ -88,6 +94,8 @@ export class Experience {
   private readonly ndc = new THREE.Vector2();
   private readonly floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private hoverAcc = 0;
+  private mouse: { x: number; y: number } | null = null;
+  private hovered: Item | null = null;
 
   constructor() {
     this.canvas = document.getElementById('scene') as HTMLCanvasElement;
@@ -142,7 +150,7 @@ export class Experience {
     this.scene.add(this.dots);
 
     this.robot.position.set(SPAWN.x, 0, SPAWN.z);
-    this.rig = new CameraRig(window.innerWidth / window.innerHeight);
+    this.rig = new CameraRig(window.innerWidth / window.innerHeight, this.layout.room.maxZ);
 
     this.post = new Post(this.renderer, this.scene, this.rig.camera, isCoarsePointer() ? 1 : 2);
     this.post.onChange = (level: QualityLevel, dpr: number) => this.atmosphere.setQuality(level, dpr);
@@ -166,7 +174,8 @@ export class Experience {
 
     const touch = new TouchControls(this.canvas, this.input);
     touch.onTap = (x, y) => this.onTap(x, y);
-    touch.onHover = (x, y) => this.onHover(x, y);
+    touch.onHover = (x, y) => (this.mouse = { x, y });
+    this.canvas.addEventListener('pointerleave', () => (this.mouse = null));
 
     document.getElementById('inv-total')!.textContent = String(this.items.filter((i) => i.kind !== 'fun').length);
     document.getElementById('eggs-total')!.textContent = String(this.items.filter((i) => i.kind === 'fun').length);
@@ -219,9 +228,13 @@ export class Experience {
     this.post.render(0, 0);
   }
 
-  /** Lance la boucle. Avec `intro` : la salle s'allume en vague et la caméra plonge sur le robot. */
-  start({ intro }: { intro: boolean }) {
+  /**
+   * Lance la boucle. Avec `intro` : la salle s'allume en vague et la caméra plonge sur le robot
+   * (3,9 s ; `short` : la même en 1,6 s, pour qui l'a déjà vue).
+   */
+  start({ intro, short = false }: { intro: boolean; short?: boolean }) {
     this.introOn = intro;
+    this.introRate = short ? 2.4 : 1;
     this.introT = 0;
     if (intro) {
       this.uniforms.uPowerRadius.value = 0;
@@ -248,7 +261,7 @@ export class Experience {
   }
 
   private updateIntro(dt: number) {
-    this.introT += dt;
+    this.introT += dt * this.introRate;
     const t = this.introT;
     // n'importe quelle touche de déplacement après 1 s = on saute l'intro
     if (t > 1 && this.input.manualActive) this.introT = 99;
@@ -357,7 +370,7 @@ export class Experience {
 
   goToId(id: string) {
     const item = this.items.find((i) => i.id === id);
-    if (item) this.goTo(item.x, item.z, item);
+    if (item) this.goTo(item.px, item.pz, item);
   }
 
   goTo(x: number, z: number, item: Item | null = null) {
@@ -370,6 +383,7 @@ export class Experience {
     if (item && this.panel.dismissed === item.id) this.panel.dismissed = null;
     this.path = path;
     this.goal = item;
+    this.parked = null;
     this.layDots(p.x, p.z, path);
     if (item) this.toast.show(`Pilote auto → ${item.code} · ${item.label}`);
   }
@@ -421,6 +435,7 @@ export class Experience {
     if (d < (last ? 0.12 : 0.45)) {
       this.path.shift();
       if (!this.path.length) {
+        this.parked = this.goal;
         this.stopAutopilot();
         return;
       }
@@ -458,7 +473,7 @@ export class Experience {
   private pick(x: number, y: number): { item: Item | null; point: THREE.Vector3 | null } {
     this.ndc.set((x / this.w) * 2 - 1, -(y / this.h) * 2 + 1);
     this.raycaster.setFromCamera(this.ndc, this.rig.camera);
-    const hits = this.raycaster.intersectObjects([this.racks.group, this.noc.group, this.legacy.group], true);
+    const hits = this.raycaster.intersectObjects([this.racks.group, this.noc.group, this.legacy.group, this.perso.group], true);
     for (const hit of hits) {
       if (hit.instanceId !== undefined && hit.object.parent === this.racks.group) {
         const item = this.racks.itemAt(hit.object, hit.instanceId);
@@ -476,24 +491,38 @@ export class Experience {
   private onTap(x: number, y: number) {
     if (this.map.isOpen) return;
     const { item, point } = this.pick(x, y);
-    if (item) this.goTo(item.x, item.z, item);
+    if (item) this.goTo(item.px, item.pz, item);
     else if (point && this.nav.isFree(point.x, point.z)) this.goTo(point.x, point.z);
   }
 
-  private onHover(x: number, y: number) {
-    const now = performance.now();
-    if (now - this.hoverAcc < 90) return;
-    this.hoverAcc = now;
-    const { item } = this.pick(x, y);
-    this.canvas.style.cursor = item ? 'pointer' : 'crosshair';
+  /** Souris au-dessus d'un objet cliquable : sa baie s'allume et son nom s'affiche. */
+  private updateHover(dt: number) {
+    this.hoverAcc += dt;
+    if (this.hoverAcc >= 0.08) {
+      this.hoverAcc = 0;
+      // recalculé même souris immobile : la caméra, elle, bouge
+      const item = this.mouse && !this.map.isOpen && !this.introOn ? this.pick(this.mouse.x, this.mouse.y).item : null;
+      if (item !== this.hovered) {
+        this.hovered = item;
+        this.canvas.style.cursor = item ? 'pointer' : 'crosshair';
+        this.labels.setHover(item?.id ?? null);
+        if (item?.rackIndex !== undefined) {
+          this.uniforms.uHover.value = item.rackIndex;
+          this.uniforms.uHoverAmt.value = 0.3; // réponse immédiate, puis montée douce
+        }
+      }
+    }
+    const amt = this.uniforms.uHoverAmt;
+    amt.value = damp(amt.value, this.hovered?.rackIndex !== undefined ? 1 : 0, 12, dt);
   }
 
   // ── interaction de proximité ───────────────────────────
 
   private updateInteraction(dt: number) {
     const p = this.robot.position;
-    let best: Item | null = null;
-    let bestD = Infinity;
+    if (this.input.manualActive) this.parked = null;
+    let best: Item | null = this.parked;
+    let bestD = best ? 0 : Infinity;
     for (const it of this.items) {
       // en pilote auto, on traverse les zones sans rien ouvrir : seule la destination compte
       // (et la fiche de départ, le temps d'en sortir). Vers un point du sol : rien avant l'arrivée.
@@ -646,6 +675,7 @@ export class Experience {
     this.map.setRobot(this.robot.position.x, this.robot.position.z);
 
     this.updateInteraction(dt);
+    this.updateHover(dt);
     this.racks.update(calm ? 1 : dt); // mode calme : la baie s'ouvre d'un coup, sans tiroirs qui glissent
     this.noc.update(dt, deco, this.active?.kind === 'about', calm);
     this.legacy.update(dt, deco, this.active?.kind === 'cv', calm);
@@ -654,6 +684,10 @@ export class Experience {
     (this.dots.material as THREE.MeshBasicMaterial).opacity = 0.55 + (calm ? 0.15 : Math.sin(t * 6) * 0.3);
 
     this.rig.update(dt, this.robot.position, this.robot.velocity, this.active ? this.focus : null, this.panel.isOpen, this.compact);
+    // néons : ils s'effacent devant l'objet dont la fiche est ouverte
+    const seen = this.seen.copy(this.focus).project(this.rig.camera);
+    this.subjectAmt = damp(this.subjectAmt, this.active ? 1 : 0, calm ? 60 : 5, dt);
+    this.atmosphere.setSubject(seen.x, seen.y, this.subjectAmt, this.w / this.h);
     this.labels.update(this.rig.camera, this.robot.position, this.active?.id ?? null, this.w, this.h, 1);
     this.post.render(dt, deco);
   };

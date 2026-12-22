@@ -11,8 +11,8 @@ import { hashString, rng } from '../core/math';
  *   nord (-z)
  *   ┌──────────────── LEGACY (CV) ────────────────┐
  *   │            allée chaude (hot aisle)          │
+ *   │  ▓▓▓  [RÉSEAU] [DEV] [MÉTHODE] ▓▓▓ allée B   │
  *   │  ▓▓ [P1] [P2] [P3] [P4] [P5] ▓▓  allée A     │
- *   │  ▓▓▓  [RÉSEAU] [CLOUD] [DEV]  ▓▓▓ allée B    │
  *   │              [ NOC / À propos ]              │
  *   └────────────────── entrée ───────────────────┘
  *   sud (+z) — la caméra regarde vers le nord
@@ -23,8 +23,11 @@ export const U = 0.092; // hauteur d'une unité de baie (stylisée)
 const RACK_INNER_BOTTOM = 0.16;
 const RACK_INNER_TOP = RACK.h - 0.14;
 
-export const PROJECT_ROW_Z = -7.2;
-export const SKILL_ROW_Z = -1.2;
+/** Rangée la plus proche de l'entrée, puis celle du fond. Les projets d'abord : c'est ce qu'on vient voir. */
+export const FRONT_ROW_Z = -1.2;
+export const BACK_ROW_Z = -7.2;
+export const PROJECT_ROW_Z = FRONT_ROW_Z;
+export const SKILL_ROW_Z = BACK_ROW_Z;
 export const NOC = { x: 0, z: 4.5, w: 3.8, d: 1.1 };
 export const LEGACY = { x: 0, z: -11.7, w: 2.6, d: 1.3 };
 export const SPAWN = { x: 0, z: 7.95 };
@@ -32,6 +35,8 @@ export const SPAWN = { x: 0, z: 7.95 };
 const PROJECT_SPACING = 1.55;
 const SKILL_SPACING = 2.1;
 const FILLER_SPACING = 1.16;
+/** Place de parking devant une baie : décalée vers la droite, au ras de la façade voisine. */
+const PARK = { dx: 1.0, dz: 0.8 };
 
 export type UnitStyle = 0 | 1 | 2 | 3 | 4; // serveur · stockage · switch · obturateur · onduleur
 export interface Unit {
@@ -68,9 +73,12 @@ export interface Item {
   /** Code court affiché (ex : A-01). */
   code: string;
   label: string;
-  /** Point où le robot doit se tenir. */
+  /** Centre de la zone qui ouvre la fiche (devant l'objet). */
   x: number;
   z: number;
+  /** Où le pilote automatique gare le robot : à côté de l'objet, pour ne pas le cacher. */
+  px: number;
+  pz: number;
   /** Ce que la caméra / le robot regardent. */
   fx: number;
   fz: number;
@@ -179,6 +187,7 @@ export function buildLayout(): Layout {
     items.push({
       id: p.id, kind: 'project', code, label: p.short ?? p.title,
       x, z: PROJECT_ROW_Z + RACK.d / 2 + 1.05, fx: x, fz: PROJECT_ROW_Z,
+      px: x + PARK.dx, pz: PROJECT_ROW_Z + RACK.d / 2 + PARK.dz,
       rackIndex: index, project: p,
     });
     if (i < n - 1) managers.push({ x: x + PROJECT_SPACING / 2, z: PROJECT_ROW_Z });
@@ -224,6 +233,7 @@ export function buildLayout(): Layout {
     items.push({
       id: `skill-${d.id}`, kind: 'skill', code, label: d.title,
       x, z: SKILL_ROW_Z + RACK.d / 2 + 1.05, fx: x, fz: SKILL_ROW_Z,
+      px: x + PARK.dx, pz: SKILL_ROW_Z + RACK.d / 2 + PARK.dz,
       rackIndex: index, domain: d,
     });
   });
@@ -233,10 +243,12 @@ export function buildLayout(): Layout {
   items.push({
     id: 'a-propos', kind: 'about', code: 'NOC', label: 'À propos',
     x: NOC.x, z: NOC.z + NOC.d / 2 + 1.0, fx: NOC.x, fz: NOC.z,
+    px: NOC.x + NOC.w / 2 + 0.75, pz: NOC.z + 0.35,
   });
   items.push({
     id: 'cv', kind: 'cv', code: 'LEGACY', label: 'CV',
     x: LEGACY.x, z: LEGACY.z + LEGACY.d / 2 + 1.0, fx: LEGACY.x, fz: LEGACY.z,
+    px: LEGACY.x + LEGACY.w / 2 + 0.75, pz: LEGACY.z + LEGACY.d / 2 + 0.6,
   });
 
   const cozy = rowHalf + COZY_GAP;
@@ -263,7 +275,7 @@ export function buildLayout(): Layout {
     const s = perso[p.id];
     items.push({
       id: `perso-${p.id}`, kind: 'fun', code: 'PERSO', label: p.label,
-      x: a.x, z: a.z, fx: s.x, fz: s.z, perso: p, labelY: a.labelY,
+      x: a.x, z: a.z, px: a.x, pz: a.z, fx: s.x, fz: s.z, perso: p, labelY: a.labelY,
     });
   }
 
