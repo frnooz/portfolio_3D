@@ -709,13 +709,13 @@ export class Perso {
     this.awake = 1;
   }
 
-  update(dt: number, active: PersoId | null) {
-    this.t += dt;
+  update(dt: number, active: PersoId | null, calm = false) {
+    if (!calm) this.t += dt; // mode calme : tout ce qui oscille s'arrête, les objets réagissent encore
     const t = this.t;
 
     // raviole : tourne doucement, flotte, fume plus fort quand on s'approche
     const hot = active === 'saint-jean' ? 1 : 0.35;
-    this.ravioli.rotation.y += dt * (active === 'saint-jean' ? 1.4 : 0.35);
+    if (!calm) this.ravioli.rotation.y += dt * (active === 'saint-jean' ? 1.4 : 0.35);
     this.ravioli.position.y = 1.55 + Math.sin(t * 1.6) * 0.05;
     for (const p of this.steam) {
       const k = (t * 0.32 + p.seed) % 1;
@@ -739,7 +739,7 @@ export class Perso {
     if (this.stretch > 0) this.stretch = Math.max(0, this.stretch - dt * 0.45);
     this.awake = damp(this.awake, Math.max(this.awakeTarget, this.stretch > 0 ? 1 : 0), 3, dt);
     const breath = 1 + Math.sin(t * (this.awake > 0.5 ? 2.2 : 1.3)) * 0.03;
-    const st = Math.sin(this.stretch * Math.PI);
+    const st = calm ? 0 : Math.sin(this.stretch * Math.PI);
     this.catBody.scale.set(1.0, 0.74 * breath + this.awake * 0.04, 1.28 + st * 0.22);
     this.catHead.position.y = 0.3 + this.awake * 0.06 + st * 0.04;
     this.catHead.rotation.z = Math.sin(t * 0.7) * 0.05 * (1 - this.awake) + this.awake * Math.sin(t * 1.1) * 0.12;

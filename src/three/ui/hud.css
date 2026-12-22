@@ -25,6 +25,16 @@ body {
   outline: none;
 }
 
+/* Fond commun du HUD : presque opaque, pour rester lisible quel que soit le décor derrière
+   (parquet, néons, écrans). Texte --text-2 dessus : ≥ 4,5:1 même sur un fond blanc. */
+.hud-brand,
+.hud-inv,
+.hud-eggs,
+.hud-help,
+.hud-touch {
+  background: rgba(6, 8, 10, 0.88);
+}
+
 /* ── barre du haut ─────────────────────────────────────── */
 .hud-top {
   position: fixed;
@@ -33,7 +43,7 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 18px;
+  padding: 12px 18px 12px 10px;
   pointer-events: none;
   z-index: 20;
 }
@@ -43,7 +53,8 @@ body {
 
 .hud-brand {
   display: grid;
-  gap: 2px;
+  gap: 3px;
+  padding: 8px;
   text-decoration: none;
   color: var(--text);
   line-height: 1.1;
@@ -57,9 +68,9 @@ body {
   text-transform: uppercase;
 }
 .hud-brand span {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--text-3);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
   text-transform: uppercase;
 }
 .hud-brand:hover strong {
@@ -81,7 +92,7 @@ body {
   padding: 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: rgba(6, 8, 10, 0.78);
+  background: rgba(6, 8, 10, 0.88);
   color: var(--text);
   font: 500 12px/1 var(--font-mono);
   letter-spacing: 0.08em;
@@ -119,16 +130,17 @@ body {
 /* ── aide clavier ──────────────────────────────────────── */
 .hud-help {
   position: fixed;
-  left: 18px;
-  bottom: 16px;
+  left: 10px;
+  bottom: 12px;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
+  max-width: calc(100vw - 20px);
   margin: 0;
-  padding: 0;
+  padding: 8px;
   list-style: none;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   color: var(--text-2);
   text-transform: uppercase;
@@ -151,7 +163,12 @@ kbd {
   border-radius: 3px;
   background: #0b0f12;
   color: var(--text);
-  font: 500 11px/1 var(--font-mono);
+  font: 500 12px/1 var(--font-mono);
+}
+
+/* fiche ouverte : l'aide reste à sa gauche */
+.panel-open .hud-help {
+  max-width: calc(100vw - min(440px, 38vw) - 44px);
 }
 
 /* ── panneau d'information ─────────────────────────────── */
@@ -213,7 +230,7 @@ kbd {
   gap: 10px;
   padding: 10px 10px 10px 14px;
   border-bottom: 1px solid var(--line);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   background: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255, 255, 255, 0.015) 6px 12px);
@@ -314,7 +331,7 @@ kbd {
   align-items: center;
   gap: 8px;
   margin: 20px 0 8px;
-  font: 600 11px/1.2 var(--font-mono);
+  font: 600 12px/1.2 var(--font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -408,7 +425,7 @@ kbd {
   background: #070a0d;
 }
 .pl-facts dt {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -490,14 +507,14 @@ kbd {
   margin: 0;
   padding: 10px 14px;
   border-top: 1px solid var(--line);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   letter-spacing: 0.04em;
 }
 .pl-foot kbd {
-  height: 18px;
-  min-width: 18px;
-  font-size: 10px;
+  height: 20px;
+  min-width: 20px;
+  font-size: 12px;
 }
 
 @keyframes blink {
@@ -510,7 +527,16 @@ kbd {
 /* ── mobile : panneau en bas, façon tiroir ─────────────── */
 @media (max-width: 760px) {
   .hud-top {
-    padding: 12px;
+    padding: 12px 10px 12px 4px;
+  }
+  .hud-inv,
+  .hud-eggs {
+    left: 4px;
+  }
+  /* très étroit : le nom passe sur deux lignes, les boutons restent sur une */
+  .hud-actions {
+    flex: none;
+    flex-wrap: nowrap;
   }
   .hud-brand span {
     display: none;
@@ -549,16 +575,18 @@ kbd {
 /* ── inventaire (progression de la visite) ─────────────── */
 .hud-inv {
   position: fixed;
-  top: 66px;
-  left: 18px;
+  top: 62px;
+  left: 10px;
   z-index: 20;
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 18px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-2);
   pointer-events: none;
 }
 .inv-count {
@@ -590,16 +618,18 @@ kbd {
 
 .hud-eggs {
   position: fixed;
-  top: 88px;
-  left: 18px;
+  top: 90px;
+  left: 10px;
   z-index: 20;
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 18px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-2);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.6s;
@@ -616,9 +646,9 @@ kbd {
 }
 
 .kbd-hint {
-  height: 18px;
-  min-width: 18px;
-  font-size: 10px;
+  height: 20px;
+  min-width: 20px;
+  font-size: 12px;
 }
 
 /* ── étiquettes flottantes ─────────────────────────────── */
@@ -637,9 +667,9 @@ kbd {
   align-items: center;
   gap: 6px;
   padding: 3px 7px 3px 3px;
-  background: rgba(4, 6, 8, 0.82);
+  background: rgba(4, 6, 8, 0.9);
   border: 1px solid var(--line-strong);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   white-space: nowrap;
   color: var(--text);
@@ -659,12 +689,12 @@ kbd {
   padding: 1px 5px;
   background: #1a2129;
   color: var(--text-2);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.06em;
 }
 .rack-label[data-status='online'] .rl-code { box-shadow: inset 2px 0 var(--ok); }
 .rack-label[data-status='building'] .rl-code { box-shadow: inset 2px 0 var(--warn); }
-.rack-label[data-status='slot'] { color: var(--text-3); border-style: dashed; }
+.rack-label[data-status='slot'] { color: var(--text-2); border-style: dashed; }
 .rack-label--skill .rl-code { box-shadow: inset 2px 0 var(--info); }
 .rack-label--about .rl-code { background: var(--info); color: #00151c; }
 .rack-label--cv .rl-code { background: var(--warn); color: #1a1000; }
@@ -721,15 +751,17 @@ kbd {
   .hud-touch {
     display: block;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 18px;
+    left: 50%;
+    bottom: 12px;
     z-index: 15;
+    width: max-content;
+    max-width: calc(100vw - 4px);
     margin: 0;
+    padding: 6px 8px;
+    transform: translateX(-50%);
     text-align: center;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    text-wrap: balance;
+    font-size: 12px;
     color: var(--text-2);
     pointer-events: none;
     transition: opacity 0.6s;
@@ -769,6 +801,33 @@ kbd {
 }
 .toast[data-tone='warn'] {
   border-left-color: var(--warn);
+}
+
+/* petits et moyens écrans : en bas, au-dessus de l'aide, jamais sur le nom ni sur les boutons */
+@media (max-width: 1439px) {
+  .toast {
+    top: auto;
+    left: 10px;
+    bottom: 92px;
+    max-width: min(520px, calc(62vw - 48px));
+    transform: translateY(12px);
+  }
+  .toast.is-on {
+    transform: none;
+  }
+}
+/* même seuil que la fiche « tiroir » : la notification se pose au-dessus d'elle */
+@media (max-width: 760px) {
+  .toast {
+    right: 10px;
+    bottom: 64px;
+    width: fit-content;
+    max-width: none;
+    margin-inline: auto;
+  }
+  .panel-open .toast {
+    bottom: calc(var(--panel-h, 0px) + 16px);
+  }
 }
 
 /* ── plan de salle ─────────────────────────────────────── */
@@ -829,7 +888,7 @@ kbd {
 .m-robot { fill: var(--info); stroke: #fff; stroke-width: 1.5; }
 .map-zone {
   margin: 0 0 6px;
-  font: 600 11px/1.3 var(--font-mono);
+  font: 600 12px/1.3 var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -867,7 +926,7 @@ kbd {
   padding: 3px 6px;
   background: #1a2129;
   color: var(--text-2);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 .mg-name small {

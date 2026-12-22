@@ -204,6 +204,8 @@ export class Panel {
   constructor() {
     this.root = document.getElementById('panel')!;
     this.announcer = document.getElementById('announcer')!;
+    // sur petit écran, la notification se place juste au-dessus de la fiche (voir .toast)
+    new ResizeObserver(() => document.documentElement.style.setProperty('--panel-h', `${this.root.offsetHeight}px`)).observe(this.root);
     this.root.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('[data-close]')) this.close(true);
     });

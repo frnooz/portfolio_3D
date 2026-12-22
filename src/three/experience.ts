@@ -63,6 +63,9 @@ export class Experience {
   private activeAmt = 0;
   private readonly timer = new THREE.Timer();
   private time = 0;
+  /** Horloge du décor (LEDs, brume, câbles, écrans…) : arrêtée en mode calme. */
+  private decorTime = 0;
+  private readonly calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   private readonly move = { x: 0, z: 0 };
   private readonly focus = new THREE.Vector3();
   private compact = false;
@@ -71,6 +74,8 @@ export class Experience {
 
   // pilote automatique
   private path: { x: number; z: number }[] | null = null;
+  /** Destination du trajet en cours (`null` : un simple point du sol). */
+  private goal: Item | null = null;
   private readonly dots: THREE.InstancedMesh;
   private dotIndex = 0;
   private dotCount = 0;
@@ -185,10 +190,26 @@ export class Experience {
       if (typed === 'sudo') this.sudo();
     });
 
+    if (this.calm) {
+      this.noc.settle();
+      this.legacy.settle();
+    }
     this.resize();
     this.rig.snap(this.robot.position);
     window.addEventListener('resize', this.resize);
     window.addEventListener('hashchange', () => this.followHash());
+  }
+
+  /**
+   * Mode calme (animations réduites) : pas de secousse, de clignotement ni de mouvement décoratif.
+   * Restent le déplacement du robot et de la caméra, et les changements d'état (baie ouverte, fiche).
+   */
+  private get calm(): boolean {
+    return this.calmQuery.matches;
+  }
+
+  private shake(amount: number) {
+    if (!this.calm) this.rig.shake(amount);
   }
 
   /** Compile tous les shaders pendant l'écran de boot (pas de saccade au premier rendu). */
@@ -315,9 +336,9 @@ export class Experience {
   private sudoT = -10;
 
   private sudo() {
-    this.sudoT = this.time;
+    if (!this.calm) this.sudoT = this.time; // la coupure de courant est un flash
     this.robot.setMood('bump', 1.6);
-    this.rig.shake(0.25);
+    this.shake(0.25);
     this.sound.bump(4);
     this.toast.show("visiteur n'est pas dans le fichier sudoers. Cet incident sera signalé.", 'warn', 4200);
   }
@@ -348,12 +369,14 @@ export class Experience {
     }
     if (item && this.panel.dismissed === item.id) this.panel.dismissed = null;
     this.path = path;
+    this.goal = item;
     this.layDots(p.x, p.z, path);
     if (item) this.toast.show(`Pilote auto → ${item.code} · ${item.label}`);
   }
 
   private stopAutopilot() {
     this.path = null;
+    this.goal = null;
     this.dots.count = 0;
   }
 
@@ -472,6 +495,9 @@ export class Experience {
     let best: Item | null = null;
     let bestD = Infinity;
     for (const it of this.items) {
+      // en pilote auto, on traverse les zones sans rien ouvrir : seule la destination compte
+      // (et la fiche de départ, le temps d'en sortir). Vers un point du sol : rien avant l'arrivée.
+      if (this.path && it !== this.goal && it !== this.active) continue;
       const d = Math.hypot(p.x - it.x, p.z - it.z);
       const r = it === this.active ? 1.8 : 1.3; // hystérésis : pas de clignotement en bord de zone
       if (d < r && d < bestD) {
@@ -581,25 +607,29 @@ export class Experience {
     const dt = Math.min(this.timer.getDelta(), 1 / 20);
     this.time += dt;
     const t = this.time;
-    this.uniforms.uTime.value = t;
+    const calm = this.calm;
+    if (!calm) this.decorTime += dt;
+    const deco = this.decorTime;
+    this.uniforms.uTime.value = deco;
+    this.robot.calm = calm;
 
     this.input.vector(this.move);
     this.autopilot(this.move);
     const impact = this.robot.step(dt, this.move, this.input.boost, this.physics);
     if (impact > 2.5) {
-      this.rig.shake(impact * 0.025);
+      this.shake(impact * 0.025);
       this.sound.bump(impact);
     }
     const rp = this.robot.position;
     this.room.setRobot(rp.x, rp.z);
-    this.cables.update(dt, t, rp.x, rp.z, this.robot.speed);
+    this.cables.update(dt, deco, rp.x, rp.z, calm ? 0 : this.robot.speed);
     this.sound.update(this.robot.speed, this.input.boost);
 
     // onde de ping : 1,6 s pour traverser la salle
     const pa = t - this.pingT;
     const fu = this.room.floorUniforms;
     fu.uPing.value.set(this.pingOrigin.x, this.pingOrigin.y, pa * 16);
-    fu.uPingAmt.value = pa < 1.8 ? Math.max(0, 1 - pa / 1.8) : 0;
+    fu.uPingAmt.value = pa < 1.8 && !calm ? Math.max(0, 1 - pa / 1.8) : 0;
     // sudo : coupure de courant d'une demi-seconde, puis tout se rallume en vague
     const sa = t - this.sudoT;
     if (!this.introOn && sa < 2.2) {
@@ -616,15 +646,15 @@ export class Experience {
     this.map.setRobot(this.robot.position.x, this.robot.position.z);
 
     this.updateInteraction(dt);
-    this.racks.update(dt);
-    this.noc.update(dt, t, this.active?.kind === 'about');
-    this.legacy.update(dt, t, this.active?.kind === 'cv');
-    this.perso.update(dt, this.active?.perso?.id ?? null);
-    this.cozy.update(dt);
-    (this.dots.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(t * 6) * 0.3;
+    this.racks.update(calm ? 1 : dt); // mode calme : la baie s'ouvre d'un coup, sans tiroirs qui glissent
+    this.noc.update(dt, deco, this.active?.kind === 'about', calm);
+    this.legacy.update(dt, deco, this.active?.kind === 'cv', calm);
+    this.perso.update(dt, this.active?.perso?.id ?? null, calm);
+    if (!calm) this.cozy.update(dt);
+    (this.dots.material as THREE.MeshBasicMaterial).opacity = 0.55 + (calm ? 0.15 : Math.sin(t * 6) * 0.3);
 
     this.rig.update(dt, this.robot.position, this.robot.velocity, this.active ? this.focus : null, this.panel.isOpen, this.compact);
     this.labels.update(this.rig.camera, this.robot.position, this.active?.id ?? null, this.w, this.h, 1);
-    this.post.render(dt, t);
+    this.post.render(dt, deco);
   };
 }

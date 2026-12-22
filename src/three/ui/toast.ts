@@ -1,4 +1,4 @@
-/** Notification brève en haut de l'écran (doublée dans la région live pour les lecteurs d'écran). */
+/** Notification brève, en haut sur grand écran, en bas sinon (doublée dans la région live pour les lecteurs d'écran). */
 export class Toast {
   private readonly el: HTMLElement;
   private readonly announcer: HTMLElement;

@@ -66,12 +66,16 @@ function renderHeader(): string {
     <a class="brand" href="#top">NG.<span class="sr-only"> ${esc(profile.name)}, haut de page</span></a>
     <p class="top-meta meta">Portfolio — 2026</p>
     <nav class="top-nav" aria-label="Navigation principale">
-      <ul>
+      <ul class="top-links">
         <li><a href="#projets" data-nav="projets">Projets</a></li>
         <li><a href="#a-propos" data-nav="a-propos">À propos</a></li>
         <li><a href="#contact" data-nav="contact">Contact</a></li>
         <li><a href="./cv/">CV<span class="arr" aria-hidden="true">↗</span></a></li>
-        <li class="needs-webgl"><a href="./3d/?choix=3d">3D<span class="sr-only"> : la salle serveur</span><span class="arr" aria-hidden="true">↗</span></a></li>
+        <li class="needs-webgl"><a href="./3d/">3D<span class="sr-only"> : la salle serveur</span><span class="arr" aria-hidden="true">↗</span></a></li>
+      </ul>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+      <ul id="menu" class="menu" hidden>
+        ${SECTIONS.map(([id, label]) => `<li><a href="#${id}" data-nav="${id}">${esc(label)}</a></li>`).join('')}
       </ul>
     </nav>
   </div>
@@ -299,7 +303,7 @@ function renderSas(): string {
       <div class="sas-text">
         <p class="lead">Le même portfolio, en 3D : tu pilotes un petit robot de maintenance entre les baies d’une salle serveur.</p>
         <p>Clavier, souris ou tactile. Chaque baie ouvre la fiche d’un projet ; le coin perso est le long des murs.</p>
-        <p class="sas-go"><a class="door" href="./3d/?choix=3d">Entrer dans le datacenter<span class="sr-only"> (version 3D)</span><span class="arr" aria-hidden="true">↗</span></a></p>
+        <p class="sas-go"><a class="door" href="./3d/">Entrer dans le datacenter<span class="sr-only"> (version 3D)</span><span class="arr" aria-hidden="true">↗</span></a></p>
         <p class="door-off">La salle 3D a besoin de WebGL 2, indisponible sur cet appareil : la porte reste fermée. Tout le contenu est sur cette page.</p>
       </div>
       <figure class="sas-fig fig">
