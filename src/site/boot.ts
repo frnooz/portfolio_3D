@@ -1,11 +1,10 @@
 /**
- * Page 2D — un seul petit script, sans librairie.
- * La page est complète sans lui ; il ajoute :
+ * Pages 2D (accueil, /projets/, /competences/, /a-propos/) — un seul petit script, sans librairie.
+ * Chaque page est complète sans lui, et chaque bloc ne s'active que si la page a ce qu'il lui faut :
  *  - le déclenchement du motion design (classe `.in` quand un bloc entre à l'écran)
  *  - la graisse du nom qui suit le pointeur (police variable)
- *  - la fiche projet en <dialog> natif (étude de cas), avec lien direct /#id
+ *  - la fiche projet en <dialog> natif (étude de cas), avec lien direct /projets/#id
  *  - la copie de l'e-mail (annoncée aux lecteurs d'écran)
- *  - la section courante dans la navigation
  *  - le menu des petits écrans (sans JS, les liens restent affichés)
  *  - la porte vers la 3D et son repli sans WebGL 2
  * Toute l'animation est en CSS ; en reduced-motion, rien ne bouge et rien n'est caché.
@@ -44,15 +43,18 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 
 // ── le nom : la peinture s'épaissit sous le pointeur (Archivo variable) ─────
 {
+  const room = $('.room');
   const name = $('.hero-name');
   const chars = name ? $$<HTMLSpanElement>('.ch', name) : [];
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (name && chars.length && fine && !reduced()) {
+  if (room && name && chars.length && fine && !reduced()) {
     let centers: { x: number; y: number }[] = [];
+    let box = new DOMRect();
     let px = 0;
     let py = 0;
     let raf = 0;
     const measure = () => {
+      box = name.getBoundingClientRect();
       centers = chars.map((c) => {
         const r = c.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -67,43 +69,26 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
         c.style.fontWeight = String(Math.round(900 - 500 * (1 - k)));
       });
     };
-    name.addEventListener('pointerenter', measure);
-    name.addEventListener('pointermove', (e) => {
-      px = e.clientX;
-      py = e.clientY;
-      if (!centers.length) measure();
-      if (!raf) raf = requestAnimationFrame(paint);
-    });
-    name.addEventListener('pointerleave', () => {
+    const rest = () => {
       cancelAnimationFrame(raf);
       raf = 0;
       chars.forEach((c) => (c.style.fontWeight = ''));
       centers = [];
+    };
+    // on écoute toute la salle : le lien vers la 3D couvre l'image, le nom compris
+    room.addEventListener('pointermove', (e) => {
+      if (!centers.length) measure();
+      px = e.clientX;
+      py = e.clientY;
+      if (px < box.left || px > box.right || py < box.top || py > box.bottom) return rest();
+      if (!raf) raf = requestAnimationFrame(paint);
     });
-    window.addEventListener('scroll', () => (centers = []), { passive: true });
+    room.addEventListener('pointerleave', rest);
   }
 }
 
-// ── section courante dans la navigation ───────────────────────────────────
-{
-  const links = $$<HTMLAnchorElement>('[data-nav]');
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const en of entries) {
-        if (!en.isIntersecting) continue;
-        for (const l of links) {
-          if (l.dataset.nav === en.target.id) l.setAttribute('aria-current', 'true');
-          else l.removeAttribute('aria-current');
-        }
-      }
-    },
-    { rootMargin: '-45% 0px -54% 0px' },
-  );
-  $$('main > section[id]').forEach((s) => io.observe(s));
-}
-
 // ── menu des petits écrans : bouton + liste (Échap, clic dehors ou choix = fermé) ──
-{
+if ($('.menu-btn')) {
   const btn = $<HTMLButtonElement>('.menu-btn')!;
   const menu = $('#menu')!;
   const header = $('.top')!;
@@ -139,9 +124,10 @@ document.addEventListener('click', (e) => {
 });
 
 // ── toast ─────────────────────────────────────────────────────────────────
-const toastEl = $('.toast')!;
+const toastEl = $('.toast');
 let toastTimer = 0;
 function toast(msg: string) {
+  if (!toastEl) return;
   toastEl.textContent = msg;
   requestAnimationFrame(() => toastEl.classList.add('show'));
   clearTimeout(toastTimer);
@@ -176,7 +162,7 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
 }
 
 // ── fiche projet : une étude de cas dans un panneau (dialog natif) ────────
-{
+if ($('[data-open]')) {
   const dlg = document.createElement('dialog');
   dlg.className = 'sheet';
   dlg.setAttribute('aria-labelledby', 'sheet-title');
@@ -204,7 +190,7 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     $('.cs-photo', head)?.remove();
     head.append(...[copy('.cs-photo')].filter((x) => !!x));
     const cs = copy('[data-sheet-body]');
-    cs?.querySelectorAll('h4').forEach((h) => h.setAttribute('aria-level', '3')); // ici, juste sous le h2 de la fiche
+    cs?.querySelectorAll('.cs-h').forEach((h) => h.setAttribute('aria-level', '3')); // ici, juste sous le h2 de la fiche
     body.replaceChildren(...(cs ? [cs] : []));
     dlg.classList.toggle('closing', false);
     dlg.showModal();
@@ -234,17 +220,7 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     if (e.target === dlg || (e.target as Element).closest('.sheet-close')) close();
   });
   for (const b of $$<HTMLButtonElement>('[data-open]')) b.addEventListener('click', () => open(b.dataset.open!, b));
-  // compétence → projet : le lien ouvre directement la fiche
-  for (const l of $$<HTMLAnchorElement>('[data-sheet]')) {
-    l.addEventListener('click', (e) => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (dlg.open) dlg.close();
-      open(l.dataset.sheet!, l);
-    });
-  }
-  // lien direct vers un projet (/#scanopy) : on ouvre sa fiche
+  // lien direct vers un projet (/projets/#scanopy, liens des compétences et du CV) : on ouvre sa fiche
   const hash = decodeURIComponent(location.hash.slice(1));
   const btn = hash ? $<HTMLButtonElement>(`[data-open="${CSS.escape(hash)}"]`) : null;
   if (btn) {
@@ -263,15 +239,16 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     if (!hasWebGL()) root.classList.add('no-webgl');
   });
 
-  // clic pour entrer : on précharge la salle pendant que le sas se referme (~0,8 s).
-  // Seulement au clic : un simple survol du lien « Salle 3D » du menu ne télécharge rien.
+  // clic pour entrer : on précharge la salle pendant que la porte se referme (~0,8 s).
+  // Seulement au clic : un simple survol du lien ne télécharge rien.
   // Rien non plus en mode économie de données.
   let warmed = false;
-  const warm = (a: HTMLAnchorElement) => {
+  const warm = () => {
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (warmed || saveData || !a.href || !a.dataset.salle) return;
+    const files = document.body.dataset.salle;
+    if (warmed || saveData || !files) return;
     warmed = true;
-    for (const href of a.dataset.salle.split(' ')) {
+    for (const href of files.split(' ')) {
       const l = document.createElement('link');
       l.rel = 'prefetch';
       l.href = href;
@@ -280,13 +257,13 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     }
   };
 
-  // le sas se referme sur la page, puis on entre
-  for (const a of $$<HTMLAnchorElement>('a[href^="./3d/"]')) {
+  // la porte se referme sur la page, puis on entre
+  for (const a of $$<HTMLAnchorElement>('a[href$="./3d/"]')) {
     a.addEventListener('click', (e) => {
-      // nouvel onglet, ou animations réduites (on entre tout de suite) : pas de sas, pas de préchargement
-      if (reduced() || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || !a.href) return;
+      // nouvel onglet, ou animations réduites (on entre tout de suite) : pas de porte, pas de préchargement
+      if (reduced() || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
-      warm(a);
+      warm();
       document.body.classList.add('leaving');
       window.setTimeout(() => (location.href = a.href), 760);
     });
@@ -296,7 +273,7 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
 
   const notice = $('#notice');
   if (notice && new URLSearchParams(location.search).get('raison') === 'webgl') {
-    notice.textContent = "WebGL 2 n'est pas disponible sur cet appareil : la salle 3D ne peut pas démarrer. Tout le contenu est sur cette page.";
+    notice.textContent = "WebGL 2 n'est pas disponible sur cet appareil : la salle 3D ne peut pas démarrer. Tout le contenu est dans les pages du site.";
     notice.hidden = false;
   }
 }

@@ -1,7 +1,6 @@
 /**
- * Rendu statique de la page 2D (`/`) — identité « Peint au sol ».
- * La salle serveur en photo, le nom peint sur son sol, une couleur : le jaune du marquage.
- * Toute la page est générée ici depuis `src/data/` : lisible et navigable sans JavaScript.
+ * Rendu statique des pages 2D — identité « Peint au sol » : l'accueil (`/`), `/projets/`, `/competences/`
+ * et `/a-propos/`. Tout est généré ici depuis `src/data/` : lisible et navigable sans JavaScript.
  */
 import { profile } from '../data/profile.ts';
 import { archived, projects, racked } from '../data/projects.ts';
@@ -21,47 +20,105 @@ const titleOf = (id: string) => {
   return p?.short ?? p?.title ?? id;
 };
 
-/** Pas de styles dépendant des données : tout est dans site.css. */
-export function renderSiteHead(): string {
-  return '';
-}
+/** Pages intérieures (chacune a sa coquille `<nom>/index.html`). */
+export type PageName = 'projets' | 'competences' | 'a-propos';
+const BODIES: Record<PageName, () => string> = {
+  projets: renderProjects,
+  competences: renderSkills,
+  'a-propos': renderAbout,
+};
 
-export function renderSite(): string {
+export function renderPage(name: PageName): string {
   return tidy(
     [
       '<a class="skip-link" href="#contenu">Aller au contenu</a>',
-      renderHeader(),
+      renderHeader(name),
       '<main id="contenu" tabindex="-1">',
-      renderHero(),
-      renderProjects(),
-      renderSkills(),
-      renderAbout(),
-      renderContact(),
-      renderSas(),
+      BODIES[name](),
       '</main>',
       renderFooter(),
       '<div class="toast" role="status" aria-live="polite" aria-atomic="true"></div>',
-      '<div class="gate" aria-hidden="true"><i></i><i></i></div>',
+      GATE,
     ].join('\n'),
   );
 }
 
-// ── en-tête ─────────────────────────────────────────────────────────────────
-const SECTIONS = [
+/** Les deux vantaux qui se referment quand on part vers la salle 3D (boot.ts). */
+const GATE = '<div class="gate" aria-hidden="true"><i></i><i></i></div>';
+
+// ── accueil : un écran, la salle, le nom, les accès ─────────────────────────
+/** Un mot, lettre par lettre (peinture à l'arrivée + graisse qui suit le pointeur). */
+const letters = (word: string, from: number) =>
+  `<span class="w">${[...word].map((ch, i) => `<span class="ch" style="--i:${from + i}">${esc(ch)}</span>`).join('')}</span>`;
+
+/** Chaque accès est posé sur son objet dans l'image (positions : site.css, `.tag-*`). */
+const ACCESS: [PageName, string][] = [
   ['projets', 'Projets'],
   ['competences', 'Compétences'],
-  ['a-propos', 'À propos'],
-  ['contact', 'Contact'],
-] as const;
+  ['a-propos', 'À propos et contact'],
+];
 
-function renderHeader(): string {
-  const links = `${SECTIONS.map(([id, label]) => `<li><a href="#${id}" data-nav="${id}">${esc(label)}</a></li>`).join('')}
-        <li><a href="./cv/">CV</a></li>
-        <li class="needs-webgl"><a href="./3d/">Salle 3D</a></li>`;
+export function renderHome(): string {
+  return tidy(`
+<main class="room">
+  <h1 class="hero-name"><span class="sr-only">${esc(profile.name)}</span><span aria-hidden="true">${letters(profile.firstName, 0)} ${letters(
+    profile.name.replace(profile.firstName, '').trim(),
+    profile.firstName.length,
+  )}</span></h1>
+  <div class="scene">
+    <picture>
+      <source media="(max-aspect-ratio: 1/1)" srcset="./salle/accueil-portrait.webp" width="1120" height="1400">
+      <img src="./salle/accueil.webp" alt="La salle serveur du portfolio, en 3D : les baies, le poste de supervision et le robot." width="2016" height="960" fetchpriority="high">
+    </picture>
+    <nav aria-label="Navigation principale">
+      <ul>${ACCESS.map(([page, label]) => `<li><a class="tag tag-${page}" href="./${page}/">${esc(label)}</a></li>`).join('')}</ul>
+    </nav>
+  </div>
+  <div class="enter">
+    <p id="notice" class="notice" role="status" hidden></p>
+    <a class="btn needs-webgl" href="./3d/">Entrer dans le datacenter</a>
+  </div>
+</main>
+${GATE}`);
+}
+
+/**
+ * Les anciennes adresses de l'accueil d'une seule page (`/#projets`, `/#scanopy`…) mènent à la bonne page.
+ * GitHub Pages ne voit pas ce qui suit le `#` : la redirection se fait ici, avant le premier affichage.
+ */
+export function renderHomeHead(): string {
+  const moved: Record<string, string> = {
+    projets: 'projets/',
+    acces: 'projets/#acces',
+    competences: 'competences/',
+    'a-propos': 'a-propos/',
+    contact: 'a-propos/#contact',
+    ...Object.fromEntries(projects.map((p) => [p.id, `projets/#${p.id}`])),
+  };
+  return `<script>
+      (function (w, moved) {
+        function go() {
+          var id = w.location.hash.slice(1);
+          if (Object.prototype.hasOwnProperty.call(moved, id)) w.location.replace('./' + moved[id]);
+        }
+        go();
+        w.addEventListener('hashchange', go);
+      })(window, ${JSON.stringify(moved)});
+    </script>`;
+}
+
+// ── en-tête des pages intérieures ───────────────────────────────────────────
+function renderHeader(current: PageName): string {
+  const link = (page: PageName, label: string) =>
+    `<li><a href="${page === current ? './' : `../${page}/`}"${page === current ? ' aria-current="page"' : ''}>${esc(label)}</a></li>`;
+  const links = `${link('projets', 'Projets')}${link('competences', 'Compétences')}${link('a-propos', 'À propos')}
+        <li><a href="${current === 'a-propos' ? '' : '../a-propos/'}#contact">Contact</a></li>
+        <li><a href="../cv/">CV</a></li>
+        <li class="needs-webgl"><a href="../3d/">Salle 3D</a></li>`;
   return `
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#top">${esc(profile.name)}<span class="sr-only">, haut de page</span></a>
+    <a class="brand" href="../">${esc(profile.name)}<span class="sr-only">, accueil</span></a>
     <nav class="top-nav" aria-label="Navigation principale">
       <ul class="top-links">
         ${links}
@@ -75,48 +132,31 @@ function renderHeader(): string {
 </header>`;
 }
 
-// ── ouverture : la salle, le nom peint au sol, l'entrée ─────────────────────
-/** Un mot, lettre par lettre (peinture à l'arrivée + graisse qui suit le pointeur). */
-const letters = (word: string, from: number) =>
-  `<span class="w">${[...word].map((ch, i) => `<span class="ch" style="--i:${from + i}">${esc(ch)}</span>`).join('')}</span>`;
+const pageTitle = (title: string) => `
+    <h1 class="sec-title" tabindex="-1" data-m><span class="mask"><span>${esc(title)}</span></span></h1>`;
 
-function renderHero(): string {
-  return `
-<section id="top" class="hero" aria-labelledby="h-top">
-  <picture class="hero-room">
-    <source media="(max-aspect-ratio: 1/1)" srcset="./salle/accueil-portrait.webp" width="800" height="1732">
-    <img src="./salle/accueil.webp" alt="La salle serveur du portfolio, en 3D : les baies, le poste de supervision et le robot." width="1920" height="1200" fetchpriority="high">
-  </picture>
-  <h1 id="h-top" class="hero-name" tabindex="-1"><span class="sr-only">${esc(profile.name)}</span><span aria-hidden="true">${letters(profile.firstName, 0)} ${letters(
-    profile.name.replace(profile.firstName, '').trim(),
-    profile.firstName.length,
-  )}</span></h1>
-  <p id="notice" class="notice wrap" role="status" hidden></p>
-  <div class="wrap hero-foot">
-    <p>${esc(profile.headline)}</p>
-    <a class="btn needs-webgl" href="./3d/">Entrer dans le datacenter</a>
-  </div>
-</section>`;
-}
+// ── projets : trois en avant, les autres sur une ligne ; la fiche s'ouvre en grand ──
+/** Au plus trois projets `featured: true`, dans l'ordre de projects.ts. */
+const FEATURED_MAX = 3;
 
-// ── projets : une baie par ligne, la fiche s'ouvre en grand ─────────────────
 const status = (p: Project) => `<span class="status" data-status="${p.status}">${STATUS[p.status]}</span>`;
 
-/** Image de la fiche : la vraie capture si elle existe, sinon la baie du projet, ouverte, dans la salle. */
-function photo(p: Project): string {
+/** Image du projet : la vraie capture si elle existe, sinon sa baie, ouverte, dans la salle. */
+function photo(p: Project, attrs = 'loading="lazy"'): string {
   const file = p.cover ?? publicFile(`salle/photo-${p.id}.webp`);
   if (!file) return '';
-  return `<img class="cs-photo" src="./${esc(file)}" alt="${esc(p.cover ? (p.coverAlt ?? '') : 'La baie de ce projet, ouverte, dans la salle 3D.')}" width="1200" height="900" loading="lazy" decoding="async">`;
+  return `<img class="cs-photo" src="../${esc(file)}" alt="${esc(p.cover ? (p.coverAlt ?? '') : 'La baie de ce projet, ouverte, dans la salle 3D.')}" width="1200" height="900" ${attrs} decoding="async">`;
 }
 
-function caseStudy(p: Project): string {
+/** Le contenu de la fiche. `h` : niveau de titre des rubriques, juste sous celui du projet. */
+function caseStudy(p: Project, h: number): string {
   const intro = p.description && p.description !== p.tagline ? paras(p.description) : '';
   const sections = (p.sections ?? [])
     .filter((x) => x.body || x.list?.length)
     .map(
       (x) =>
-        `<section class="cs-sec"><h4>${esc(x.title)}</h4><div>${x.body ? paras(x.body) : ''}${
-          x.list?.length ? `<ul>${x.list.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''
+        `<section class="cs-sec"><h${h} class="cs-h">${esc(x.title)}</h${h}><div>${x.body ? paras(x.body) : ''}${
+          x.list?.length ? `<ul>${x.list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''
         }</div></section>`,
     )
     .join('');
@@ -133,97 +173,109 @@ function caseStudy(p: Project): string {
           </div>`;
 }
 
-function entry(p: Project, i: number): string {
-  const id = esc(p.id);
-  const rack = p.archived ? undefined : publicFile(`salle/baie-${p.id}.webp`);
-  const meta = [p.context, p.year].filter(Boolean).map((s) => esc(s!));
+/** Avec JS, le titre est un bouton qui ouvre la fiche ; sans JS, la fiche est écrite sous le projet. */
+const title = (p: Project, h: number) =>
+  `<h${h} class="entry-title"><button type="button" data-open="${esc(p.id)}" aria-haspopup="dialog">${esc(p.title)}</button><span class="entry-title-text">${esc(p.title)}</span></h${h}>`;
+const tagline = (p: Project) => (p.tagline ? `<p class="entry-tag">${esc(p.tagline)}</p>` : '');
+
+function featured(p: Project, i: number): string {
+  const img = photo(p, i ? 'loading="lazy"' : 'fetchpriority="high"');
   return `
-      <li class="entry${p.archived ? ' entry-old' : ''}" id="${id}" data-m style="--i:${i}">
-        ${rack ? `<img class="entry-rack" src="./${esc(rack)}" alt="" width="240" height="300" loading="lazy" decoding="async">` : ''}
-        <div class="entry-main">
-          <h3 class="entry-title"><button type="button" data-open="${id}" aria-haspopup="dialog">${esc(p.title)}</button><span class="entry-title-text">${esc(p.title)}</span></h3>
-          <p class="entry-tag">${esc(p.tagline)}</p>
+      <li class="entry ft${img ? '' : ' ft-noimg'}" id="${esc(p.id)}" data-m>
+        ${img}
+        <div class="ft-main">
+          ${title(p, 2)}
+          ${tagline(p)}
+          <p class="ft-meta"><span>${esc([p.context, p.year].filter(Boolean).join(' · '))}</span>${status(p)}</p>
         </div>
-        <p class="entry-meta">${meta.join('<br>')}</p>
-        <p class="entry-status">${status(p)}</p>
         <div class="entry-detail">
-          ${photo(p)}
-          ${caseStudy(p)}
+          ${caseStudy(p, 3)}
         </div>
       </li>`;
 }
 
-const sectionHead = (id: string, title: string) => `
-    <h2 id="${id}" class="sec-title" tabindex="-1" data-m><span class="mask"><span>${esc(title)}</span></span></h2>`;
+const row = (h: number) => (p: Project) => `
+      <li class="entry rw" id="${esc(p.id)}" data-m>
+        ${title(p, h)}
+        <p class="rw-type">${esc(p.context ?? '')}</p>
+        <p class="rw-year">${esc(p.year ?? '')}</p>
+        <p class="rw-status">${status(p)}</p>
+        <div class="entry-detail">
+          ${tagline(p)}
+          ${photo(p)}
+          ${caseStudy(p, h + 1)}
+        </div>
+      </li>`;
 
 function renderProjects(): string {
+  const shown = racked.filter((p) => p.status !== 'slot');
+  const top = shown.filter((p) => p.featured).slice(0, FEATURED_MAX);
+  const rest = shown.filter((p) => !top.includes(p));
+  const list = (cls: string, items: string[]) => (items.length ? `<ul class="${cls}">${items.join('')}\n    </ul>` : '');
   return `
-<section id="projets" class="sec" aria-labelledby="h-projets">
-  <div class="wrap">
-    ${sectionHead('h-projets', 'Projets sélectionnés.')}
-    <ul class="index">
-      ${racked.filter((p) => p.status !== 'slot').map(entry).join('')}
-    </ul>
-    ${
-      archived.length
-        ? `<h3 class="sub">Archives</h3>
-    <ul class="index">
-      ${archived.map(entry).join('')}
-    </ul>`
-        : ''
-    }
-  </div>
-</section>`;
+<div class="wrap inner" id="top">
+    ${pageTitle('Projets sélectionnés.')}
+    ${list(`fts fts-${top.length}`, top.map(featured))}
+    ${list('rws', rest.map(row(2)))}
+    ${archived.length ? `<h2 class="sub">Archives</h2>${list('rws', archived.map(row(3)))}` : ''}
+</div>
+${renderSas()}`;
 }
 
-// ── compétences ─────────────────────────────────────────────────────────────
+// ── compétences : le domaine à gauche, une liste dense à droite ───────────────
 function domain(d: SkillDomain, i: number): string {
   const id = esc(d.id);
   return `
-      <section class="dom" aria-labelledby="t-${id}" data-m style="--i:${i}">
-        <h3 id="t-${id}">${esc(d.title)}</h3>
-        <p class="dom-sum">${esc(d.summary)}</p>
-        <ul class="skills">
-          ${d.skills
-            .map(
-              (s) => `
-          <li><span class="skill-name">${esc(s.name)}</span>${
-            s.projects?.length
-              ? `<span class="used"><span class="sr-only">Vu dans : </span>${s.projects.map((pid) => `<a href="#${esc(pid)}" data-sheet="${esc(pid)}">${esc(titleOf(pid))}</a>`).join('')}</span>`
-              : ''
-          }</li>`,
-            )
-            .join('')}
-        </ul>
-      </section>`;
+    <section class="dom" aria-labelledby="t-${id}" data-m style="--i:${i}">
+      <div>
+        <h2 id="t-${id}">${esc(d.title)}</h2>
+        <p>${esc(d.summary)}</p>
+      </div>
+      <ul>
+        ${d.skills
+          .map(
+            (s) => `
+        <li><span class="skill-name">${esc(s.name)}</span>${
+          s.projects?.length
+            ? `<span class="used"><span class="sr-only">Vu dans : </span>${s.projects.map((pid) => `<a href="../projets/#${esc(pid)}">${esc(titleOf(pid))}</a>`).join('')}</span>`
+            : ''
+        }</li>`,
+          )
+          .join('')}
+      </ul>
+    </section>`;
 }
 
 function renderSkills(): string {
   return `
-<section id="competences" class="sec" aria-labelledby="h-competences">
-  <div class="wrap">
-    ${sectionHead('h-competences', 'Ce que je sais faire.')}
+<div class="wrap inner" id="top">
+    ${pageTitle('Ce que je sais faire.')}
     <p class="sec-note">Chaque compétence renvoie au projet qui la montre</p>
-    <div class="doms">${skillDomains.map(domain).join('')}</div>
-  </div>
-</section>`;
+    ${skillDomains.map(domain).join('')}
+</div>`;
 }
 
-// ── à propos & parcours ─────────────────────────────────────────────────────
+// ── à propos, parcours et contact ───────────────────────────────────────────
 function renderAbout(): string {
+  const mail = profile.email
+    ? `<p class="mail"><a href="mailto:${esc(profile.email)}">${esc(profile.email)
+        .split('@')
+        .map((part, i) => `<span class="nw">${i ? '@' : ''}${part}</span>`)
+        .join('<wbr>')}</a><button class="btn copy" type="button" data-copy="${esc(profile.email)}">Copier<span class="sr-only"> l'adresse e-mail</span></button></p>`
+    : '';
   return `
-<section id="a-propos" class="sec" aria-labelledby="h-a-propos">
-  <div class="wrap">
-    ${sectionHead('h-a-propos', 'À propos.')}
+<div class="wrap inner" id="top">
+    ${pageTitle('À propos.')}
     <div class="about" data-m>
       <div class="about-text">
         ${profile.about.map((p, i) => `<p${i === 0 ? ' class="lead"' : ''}>${esc(p)}</p>`).join('')}
+        <p><a class="btn btn--quiet" href="../cv/">Lire le CV</a></p>
       </div>
       <dl class="facts">
         ${profile.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}
       </dl>
     </div>
-    <h3 class="sub">Parcours</h3>
+    <h2 class="sub">Parcours</h2>
     <ol class="path">
       ${profile.timeline
         .map(
@@ -232,40 +284,22 @@ function renderAbout(): string {
         )
         .join('')}
     </ol>
-  </div>
-</section>`;
-}
-
-// ── contact ─────────────────────────────────────────────────────────────────
-function renderContact(): string {
-  const rows = [
-    ...profile.links.map((l) => `<li><span>${esc(l.label)}</span>${ext(l, prettyUrl(l.url))}</li>`),
-    '<li><span>CV</span><a href="./cv/">Lire le CV</a></li>',
-  ];
-  const mail = profile.email
-    ? `<p class="mail"><a href="mailto:${esc(profile.email)}">${esc(profile.email)
-        .split('@')
-        .map((part, i) => `<span class="nw">${i ? '@' : ''}${part}</span>`)
-        .join('<wbr>')}</a><button class="btn copy" type="button" data-copy="${esc(profile.email)}">Copier<span class="sr-only"> l'adresse e-mail</span></button></p>`
-    : '';
-  return `
-<section id="contact" class="sec" aria-labelledby="h-contact">
-  <div class="wrap">
-    ${sectionHead('h-contact', 'Contact.')}
-    <div data-m>
-      ${mail}
-      <ul class="rows">${rows.join('')}</ul>
-    </div>
-  </div>
-</section>`;
+    <section id="contact" aria-labelledby="h-contact">
+      <h2 id="h-contact" class="sec-title" tabindex="-1" data-m><span class="mask"><span>Contact.</span></span></h2>
+      <div data-m>
+        ${mail}
+        <ul class="rows">${profile.links.map((l) => `<li><span>${esc(l.label)}</span>${ext(l, prettyUrl(l.url))}</li>`).join('')}</ul>
+      </div>
+    </section>
+</div>`;
 }
 
 // ── le sas : une porte, la salle derrière ───────────────────────────────────
 function renderSas(): string {
   return `
-<section id="acces" class="sec sas" aria-labelledby="h-acces" data-m>
+<section id="acces" class="sas" aria-labelledby="h-acces" data-m>
   <div class="sas-view" aria-hidden="true">
-    <img src="./salle/sas.webp" alt="" width="1600" height="900" loading="lazy" decoding="async">
+    <img src="../salle/sas.webp" alt="" width="1600" height="900" loading="lazy" decoding="async">
     <i class="leaf leaf-l"></i><i class="leaf leaf-r"></i>
   </div>
   <div class="wrap sas-in">
@@ -273,9 +307,9 @@ function renderSas(): string {
       <h2 id="h-acces" class="sec-title" tabindex="-1">Salle 3D</h2>
       <p class="lead">Le même portfolio, en 3D : tu pilotes un petit robot de maintenance entre les baies d’une salle serveur.</p>
       <p>Clavier, souris ou tactile. Chaque baie ouvre la fiche d’un projet ; le coin perso est le long des murs.</p>
-      <p class="door-off">La salle 3D a besoin de WebGL 2, indisponible sur cet appareil : la porte reste fermée. Tout le contenu est sur cette page.</p>
+      <p class="door-off">La salle 3D a besoin de WebGL 2, indisponible sur cet appareil : la porte reste fermée. Tout le contenu est dans les pages du site.</p>
     </div>
-    <a class="btn door needs-webgl" href="./3d/">Entrer dans le datacenter<span class="sr-only"> (version 3D)</span></a>
+    <a class="btn door needs-webgl" href="../3d/">Entrer dans le datacenter<span class="sr-only"> (version 3D)</span></a>
   </div>
 </section>`;
 }

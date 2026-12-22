@@ -7,7 +7,8 @@ import type { Project } from './types';
  * │  redimensionne toute seule.                                  │
  * │                                                              │
  * │  status   : 'online' | 'building' | 'slot'                   │
- * │  archived : listé dans « Plus anciens » (2D), pas de baie    │
+ * │  featured : mis en avant sur /projets/ (trois au plus)       │
+ * │  archived : listé dans « Archives » (2D), pas de baie        │
  * └──────────────────────────────────────────────────────────────┘
  *
  * Règle : rien de confidentiel sur l'entreprise (pas d'adresses IP,
@@ -35,6 +36,7 @@ export const projects: Project[] = [
     short: 'Stage Scanopy',
     title: 'Stage Saint-Jean : supervision réseau avec Scanopy',
     status: 'online',
+    featured: true,
     hostname: 'scanopy-01',
     tagline: 'Donner au service informatique une cartographie réseau automatique et à jour.',
     description:
@@ -109,6 +111,7 @@ export const projects: Project[] = [
     short: 'Infra Proxmox',
     title: 'Infrastructure Proxmox, VLANs et firewall OPNsense',
     status: 'online',
+    featured: true,
     hostname: 'pve-cluster-01',
     tagline: 'Une infrastructure complète sur deux serveurs physiques, du stockage jusqu’à l’automatisation.',
     description:
@@ -161,6 +164,7 @@ export const projects: Project[] = [
     short: 'Chat Java',
     title: 'Application de chat client-serveur en Java',
     status: 'online',
+    featured: true,
     hostname: 'chat-srv-01',
     tagline: 'Une messagerie complète, conçue et codée seul, de l’architecture réseau jusqu’à l’interface.',
     description: 'Une messagerie complète, conçue et codée seul, de l’architecture réseau jusqu’à l’interface.',
