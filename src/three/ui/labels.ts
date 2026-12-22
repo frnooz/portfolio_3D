@@ -33,7 +33,7 @@ export class Labels {
       const y = (-this.v.y * 0.5 + 0.5) * h;
       const d = Math.hypot(robot.x - e.item.x, robot.z - e.item.z);
       const near = Math.max(0, Math.min(1, 1.2 - d / 9));
-      const op = behind || e.item.id === activeId ? 0 : (0.4 + near * 0.6) * power;
+      const op = behind || e.item.id === activeId ? 0 : (0.8 + near * 0.2) * power;
       e.el.style.opacity = op.toFixed(2);
       e.el.classList.toggle('is-far', d > 2.6);
       e.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;

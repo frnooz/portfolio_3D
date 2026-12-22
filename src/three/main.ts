@@ -9,11 +9,10 @@ import { skillDomains } from '../data/skills';
 /**
  * Point d'entrée de la salle 3D.
  * 1. pas de WebGL 2 → version 2D, direct
- * 2. animations réduites demandées → on propose la version 2D (sauf choix explicite)
+ * 2. animations réduites demandées → on propose la version 2D, d'où que vienne le visiteur ;
+ *    s'il entre quand même, la salle passe en mode calme (voir `calm` dans experience.ts)
  * 3. écran de boot pendant le chargement réel de three.js et de la scène
  */
-
-const params = new URLSearchParams(window.location.search);
 
 function reducedMotionGate(): Promise<void> {
   return new Promise((resolve) => {
@@ -35,7 +34,7 @@ async function run() {
     window.location.replace('../?depuis=3d&raison=webgl');
     return;
   }
-  if (prefersReducedMotion() && params.get('choix') !== '3d') await reducedMotionGate();
+  if (prefersReducedMotion()) await reducedMotionGate();
 
   const racksCount = racked.length + skillDomains.length;
   const boot = new Boot(5);

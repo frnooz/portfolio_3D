@@ -217,7 +217,17 @@ export class Legacy {
     return t;
   }
 
-  update(dt: number, t: number, active: boolean) {
+  /** Écrans remplis puis fixes (animations réduites). */
+  settle() {
+    this.crt.settle();
+    this.panel.settle();
+  }
+
+  update(dt: number, t: number, active: boolean, calm = false) {
+    if (calm) {
+      this.paper.scale.y = this.printed = active ? 0.75 : 0.05; // le listing est là, sans défiler
+      return;
+    }
     this.crt.update(dt);
     this.panel.update(dt);
     const spin = active ? 5 : 0.6;

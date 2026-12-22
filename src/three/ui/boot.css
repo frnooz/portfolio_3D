@@ -38,7 +38,7 @@
   gap: 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid #141b21;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: #6f7e8a;
@@ -149,8 +149,8 @@
   border-color: var(--info);
 }
 .boot-skip kbd {
-  height: 18px;
-  font-size: 10px;
+  height: 20px;
+  font-size: 12px;
 }
 
 /* extinction de tube cathodique */

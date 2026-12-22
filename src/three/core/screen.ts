@@ -36,6 +36,11 @@ export class ScreenTexture {
     this.texture.needsUpdate = true;
   }
 
+  /** Avance l'écran jusqu'à une image « remplie » (courbes, texte tapé) : il peut ensuite rester fixe. */
+  settle() {
+    for (let i = 0; i < 60; i++) this.update(0.2);
+  }
+
   /** Matériau « écran » : non éclairé, assez lumineux pour déclencher le bloom. */
   material(intensity = 1.6): THREE.MeshBasicMaterial {
     const m = new THREE.MeshBasicMaterial({ map: this.texture, toneMapped: false });

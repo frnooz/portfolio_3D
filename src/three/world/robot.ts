@@ -85,6 +85,8 @@ export class Robot {
   /** 0..1 : bras-sonde déployé vers une baie. */
   probe = 0;
   private probeTarget = 0;
+  /** Animations réduites : le robot roule et regarde, mais ne flotte, ne saute et ne clignote plus. */
+  calm = false;
 
   constructor() {
     const shell = new THREE.MeshStandardMaterial({ color: SHELL, roughness: 0.5, metalness: 0.15, flatShading: true });
@@ -277,11 +279,11 @@ export class Robot {
   /** Petite pirouette de joie. */
   /** Petit saut sur place (devant le mur d'escalade). */
   hop() {
-    if (this.hopT <= 0) this.hopT = 0.62;
+    if (this.hopT <= 0 && !this.calm) this.hopT = 0.62;
   }
 
   celebrate() {
-    this.spin = Math.PI * 2;
+    if (!this.calm) this.spin = Math.PI * 2;
     this.setMood('love', 2.5);
   }
 
@@ -324,7 +326,7 @@ export class Robot {
   }
 
   private animate(dt: number, speed: number, boost: boolean) {
-    this.t += dt;
+    if (!this.calm) this.t += dt;
     const h = this.heading;
     // accélération dans le repère local du robot
     const sinH = Math.sin(h);
@@ -335,7 +337,9 @@ export class Robot {
     this.rig.rotation.x = damp(this.rig.rotation.x, clamp(aF * 0.03 + speed * 0.025, -0.3, 0.3), 10, dt);
     this.rig.rotation.z = damp(this.rig.rotation.z, clamp(-aR * 0.03, -0.25, 0.25), 10, dt);
 
-    const bob = Math.sin(this.t * 3.1) * 0.03 + Math.sin(this.t * 7.3) * 0.006 * (speed / 4);
+    if (this.calm) this.rig.rotation.set(0, 0, 0);
+
+    const bob = this.calm ? 0 : Math.sin(this.t * 3.1) * 0.03 + Math.sin(this.t * 7.3) * 0.006 * (speed / 4);
     let hop = 0;
     if (this.hopT > 0) {
       this.hopT = Math.max(0, this.hopT - dt);
@@ -355,7 +359,7 @@ export class Robot {
     const phase = this.t % 1.4;
     (this.antennaTip.material as THREE.MeshBasicMaterial).color
       .set('#ff5a4e')
-      .multiplyScalar(phase < 0.12 ? 4 : 0.35);
+      .multiplyScalar(this.calm ? 1.2 : phase < 0.12 ? 4 : 0.35);
 
     // pirouette
     if (this.spin > 0) {
@@ -381,7 +385,7 @@ export class Robot {
       if (this.moodTimer <= 0) this.mood = 'idle';
     }
     this.blinkIn -= dt;
-    if (this.blinkIn <= 0) {
+    if (this.blinkIn <= 0 && !this.calm) {
       this.blinking = 0.13;
       this.blinkIn = 2 + Math.random() * 3.5;
     }

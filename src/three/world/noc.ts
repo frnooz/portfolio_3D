@@ -306,8 +306,13 @@ export class Noc {
     this.pickables.push(desk, merged);
   }
 
-  update(dt: number, t: number, active: boolean) {
-    for (const s of this.screens) s.update(dt);
+  /** Écrans remplis puis fixes (animations réduites). */
+  settle() {
+    for (const s of this.screens) s.settle();
+  }
+
+  update(dt: number, t: number, active: boolean, calm = false) {
+    if (!calm) for (const s of this.screens) s.update(dt);
     this.underglow.color.set(CYAN).multiplyScalar(active ? 3.2 + Math.sin(t * 6) * 0.6 : 2.0);
   }
 }
