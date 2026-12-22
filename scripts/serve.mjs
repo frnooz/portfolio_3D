@@ -16,6 +16,8 @@ const TYPES = {
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
 };
 
 export const BASE = '/portfolio_3d/';
@@ -37,7 +39,16 @@ export function serve(port = 4321) {
     try {
       if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
       const body = await readFile(file);
-      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=3600' });
+      const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'max-age=3600', 'accept-ranges': 'bytes' };
+      // les vidéos se demandent par morceaux
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+      if (range) {
+        const from = Number(range[1]);
+        const to = Math.min(range[2] ? Number(range[2]) : Infinity, body.length - 1);
+        res.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${body.length}` });
+        return res.end(body.subarray(from, to + 1));
+      }
+      res.writeHead(200, head);
       res.end(body);
     } catch {
       res.writeHead(404);

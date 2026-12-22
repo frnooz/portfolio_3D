@@ -14,6 +14,7 @@
     "layout": "node scripts/layout.mjs",
     "a11y": "node scripts/a11y.mjs",
     "images": "node scripts/salle-images.mjs",
+    "film": "node scripts/salle-film.mjs",
     "shots": "node scripts/shots.mjs",
     "lighthouse": "node scripts/lighthouse.mjs"
   },

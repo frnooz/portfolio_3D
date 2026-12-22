@@ -3,6 +3,7 @@
  * Chaque page est complète sans lui, et chaque bloc ne s'active que si la page a ce qu'il lui faut :
  *  - le déclenchement du motion design (classe `.in` quand un bloc entre à l'écran)
  *  - la graisse du nom qui suit le pointeur (police variable)
+ *  - l'accueil vivant (vivant.ts), chargé après la page
  *  - la fiche projet en <dialog> natif (étude de cas), avec lien direct /projets/#id
  *  - la copie de l'e-mail (annoncée aux lecteurs d'écran)
  *  - le menu des petits écrans (sans JS, les liens restent affichés)
@@ -84,6 +85,17 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
       if (!raf) raf = requestAnimationFrame(paint);
     });
     room.addEventListener('pointerleave', rest);
+  }
+}
+
+// ── l'accueil s'anime, une fois la page affichée ──────────────────────────
+{
+  const room = $('.room');
+  const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (room && !reduced() && !net?.saveData && !/2g/.test(net?.effectiveType ?? '')) {
+    const start = () => window.setTimeout(() => void import('./vivant').then((m) => m.vivant(room)), 1200); // après l'allumage des néons
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
   }
 }
 
