@@ -1,40 +1,30 @@
 /* ──────────────────────────────────────────────────────────
-   DC-01 · design tokens
-   Salle serveur : ardoise, béton, LEDs. Zéro violet.
+   Identité « Peint au sol » : la peinture de marquage de la salle serveur.
+   Une police (Archivo, large et grasse pour les titres), une couleur d'accent
+   (le jaune), des plaques sombres. Partagé par /, /cv/ et la salle 3D.
    ────────────────────────────────────────────────────────── */
 @import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-500.css';
-@import '@fontsource/ibm-plex-mono/latin-600.css';
 
 :root {
   color-scheme: dark;
 
-  /* surfaces */
-  --bg: #06080a;
-  --bg-1: #0b0f12;
-  --bg-2: #11161b;
-  --line: #1e262e;
-  --line-strong: #2c3742;
+  /* contrastes mesurés sur --bg (AA = 4.5:1 minimum) */
+  --bg: #0b0e11;
+  --bg-1: #14191d;
+  --text: #eef0ee;      /* 16.9:1 */
+  --text-2: #a9b0b3;    /* 8.8:1  */
+  --line: #2b3237;
+  --line-strong: #4a545b;
 
-  /* texte — contrastes WCAG mesurés sur --bg (AA = 4.5:1 minimum) */
-  --text: #e8edf1;      /* 17.0:1 */
-  --text-2: #a9b5c0;    /* 9.6:1  */
-  --text-3: #7d8a96;    /* 5.7:1  */
+  /* la peinture : toujours en aplat sous --on-accent (11.3:1), en texte sur fond sombre seulement (11.6:1) */
+  --accent: #eac54f;
+  --on-accent: #14110a;
+  --focus: var(--accent);
 
-  /* LEDs */
-  --ok: #39e58c;
-  --info: #5ce1ff;
-  --warn: #ffb020;
-  --crit: #ff5a4e;
-  --legacy: #d8c8a0;
-
-  /* typographie */
-  --font-display: 'Archivo Variable', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+  --font: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  /* réservée aux terminaux de la salle 3D */
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --radius: 2px;
-  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--info);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -53,9 +43,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 15px;
-  line-height: 1.6;
+  font: 400 16px/1.5 var(--font);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -64,7 +52,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--info);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -86,13 +74,82 @@ a {
   top: -100px;
   z-index: 1000;
   padding: 10px 14px;
-  background: var(--info);
-  color: #001218;
-  font-weight: 600;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
   text-decoration: none;
 }
 .skip-link:focus {
   top: 12px;
+}
+
+/* ── composants communs à la 2D et à la salle ──────────── */
+
+/* bouton : la peinture ; `--quiet` : une plaque cerclée */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 20px;
+  border: 2px solid var(--accent);
+  border-radius: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 650 16px/1.2 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.btn:hover {
+  background: #fff;
+  border-color: #fff;
+}
+.btn--quiet {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--text);
+}
+.btn--quiet:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* statut d'un projet : en cours = plaque jaune, le reste = texte */
+.status {
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.status[data-status='building'] {
+  padding: 3px 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* les faits d'une fiche */
+.facts {
+  margin: 0;
+}
+.facts div {
+  padding: 12px 0;
+  border-top: 2px solid var(--line);
+}
+.facts dt {
+  color: var(--text-2);
+  font-size: 15px;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: break-word;
 }
 
 @media (prefers-reduced-motion: reduce) {

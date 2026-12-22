@@ -1,3 +1,7 @@
+/* la police à chasse fixe ne sert qu'aux terminaux de la salle (boot, écrans du poste) */
+@import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/ibm-plex-mono/latin-600.css';
+
 /* ── écran de boot ─────────────────────────────────────── */
 .boot {
   position: fixed;
@@ -5,23 +9,13 @@
   z-index: 100;
   display: grid;
   place-items: stretch;
-  background: #010203;
-  color: #b9c6cf;
-  font: 13px/1.55 var(--font-mono);
+  background: var(--bg);
+  color: var(--text-2);
+  font: 500 14px/1.55 var(--font-mono);
   transform-origin: 50% 50%;
 }
 .boot[hidden] {
   display: none;
-}
-/* lignes de balayage + lueur de phosphore */
-.boot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55));
 }
 .boot-inner {
   position: relative;
@@ -37,18 +31,12 @@
   justify-content: space-between;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #141b21;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #6f7e8a;
+  border-bottom: 6px solid var(--accent);
 }
 .boot-head strong {
   color: var(--text);
-  font-family: var(--font-display);
+  font: 800 22px/1.1 var(--font);
   font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: 0.08em;
 }
 .boot-log {
   overflow: hidden;
@@ -63,11 +51,10 @@
   min-height: 1.55em;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  text-shadow: 0 0 6px rgba(150, 200, 230, 0.25);
   animation: bl-in 0.12s steps(2);
 }
 .bl b {
-  color: var(--ok);
+  color: var(--accent);
   font-weight: 600;
 }
 .bl-title {
@@ -76,23 +63,23 @@
 }
 .bl-dim,
 .bl .dim {
-  color: #6f7e8a;
+  color: var(--text-2);
 }
 .bl-ok .st {
-  color: var(--ok);
+  color: var(--accent);
 }
 .bl-info .st {
-  color: var(--info);
+  color: var(--accent);
 }
 .bl-info .st i {
   font-style: normal;
   animation: blink 0.6s steps(2) infinite;
 }
 .bl-warn {
-  color: var(--warn);
+  color: var(--accent);
 }
 .bl-warn a {
-  color: var(--info);
+  color: var(--accent);
 }
 @keyframes bl-in {
   from {
@@ -105,27 +92,26 @@
   align-items: center;
   gap: 14px;
   padding-top: 14px;
-  border-top: 1px solid #141b21;
+  border-top: 2px solid var(--line);
 }
 .boot-bar {
   flex: 1;
   height: 4px;
   border: 0;
-  background: #11181e;
-  color: var(--ok);
+  background: var(--line);
+  color: var(--accent);
   -webkit-appearance: none;
   appearance: none;
 }
 .boot-bar::-webkit-progress-bar {
-  background: #11181e;
+  background: var(--line);
 }
 .boot-bar::-webkit-progress-value {
-  background: var(--ok);
-  box-shadow: 0 0 12px var(--ok);
+  background: var(--accent);
   transition: width 0.35s var(--ease-out);
 }
 .boot-bar::-moz-progress-bar {
-  background: var(--ok);
+  background: var(--accent);
 }
 .boot-pct {
   min-width: 4.5ch;
@@ -136,17 +122,22 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line-strong);
   background: transparent;
-  color: var(--text-2);
-  font: 12px var(--font-mono);
+  color: var(--text);
+  font: 600 15px/1 var(--font);
   cursor: pointer;
 }
 .boot-skip:hover {
-  color: var(--text);
-  border-color: var(--info);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.boot-skip:hover kbd {
+  border-color: currentColor;
+  color: inherit;
 }
 .boot-skip kbd {
   height: 20px;
@@ -169,7 +160,7 @@
   55% {
     transform: scale(1, 0.006);
     filter: brightness(4);
-    background: #9fe9ff;
+    background: var(--accent);
   }
   100% {
     transform: scale(0, 0.006);
@@ -186,7 +177,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #010203;
+  background: var(--bg);
 }
 .motion-gate[hidden] {
   display: none;
@@ -194,15 +185,16 @@
 .mg-card {
   max-width: 520px;
   padding: 28px;
-  border: 1px solid var(--line-strong);
-  background: #05080a;
+  border-top: 6px solid var(--accent);
+  background: var(--bg-1);
+  font: 400 16px/1.5 var(--font);
 }
 .mg-card h2 {
   margin: 0 0 10px;
-  font-family: var(--font-display);
-  font-stretch: 112%;
-  font-size: 24px;
-  line-height: 1.15;
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
   color: var(--text);
 }
 .mg-card p {
@@ -214,25 +206,6 @@
   flex-wrap: wrap;
   gap: 10px;
 }
-.mg-actions a,
-.mg-actions button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--line-strong);
-  background: transparent;
-  color: var(--text);
-  font: 500 14px var(--font-mono);
-  text-decoration: none;
-  cursor: pointer;
-}
-.mg-actions .primary {
-  background: var(--info);
-  border-color: var(--info);
-  color: #00151c;
-}
-
 /* pendant l'intro : fondu, mais toujours focusable (et visible dès qu'elle a le focus) */
 .is-intro .hud-top:not(:focus-within),
 .is-intro .hud-help,

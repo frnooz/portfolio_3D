@@ -1,25 +1,24 @@
 # DC-01 — portfolio de Noah Guglielmino
 
 Un portfolio sur le thème de la **salle serveur**, en deux versions :
-une page 2D courte et calme (une baie illustrée, des cartes projet avec écran, une couleur
-d'ambiance), et au bout, une porte de sas qui ouvre sur la **salle 3D** où l'on pilote un robot
-de maintenance.
+une page 2D avec la salle en photo et le nom peint sur son sol, et la **salle 3D**, où l'on pilote
+un robot de maintenance entre les baies.
 
-![Le hero de la page 2D : le nom à côté d'une baie de serveurs illustrée](docs/2d-hero.jpg)
+![L'ouverture de la page 2D : le nom peint en jaune sur le sol de la salle serveur](docs/2d-hero.jpg)
 
-| Projets | Compétences |
+| Projets | Une fiche |
 | --- | --- |
-| ![Les projets en cartes avec un écran-terminal](docs/2d-projets.jpg) | ![Les compétences en trois colonnes](docs/2d-competences.jpg) |
+| ![Les projets, une baie par ligne ; la ligne survolée est peinte en jaune](docs/2d-projets.jpg) | ![La fiche d'un projet, avec sa baie ouverte en photo](docs/2d-fiche.jpg) |
 
-| Le sas vers la 3D | La salle 3D |
+| La porte vers la 3D | La salle 3D |
 | --- | --- |
-| ![La porte du sas vers la salle 3D](docs/2d-sas.jpg) | ![L'arrivée dans la salle serveur : les sept baies projet, le poste NOC et le robot](docs/salle.jpg) |
+| ![La porte ouverte sur la salle 3D](docs/2d-sas.jpg) | ![L'arrivée dans la salle serveur : les sept baies projet, le poste NOC et le robot](docs/salle.jpg) |
 
 | Page | Rôle |
 | --- | --- |
 | `/` | **La page 2D complète**, HTML pré-rendu au build depuis `src/data/`. |
-| `/cv/` | Le CV sur un « serveur legacy » (terminal ambre ; papier listing en thème clair). |
-| `/3d/` | La salle serveur interactive (Three.js, chargée seulement ici). Accès : la porte en bas de `/`, ou le bouton « 3D » de la navigation. |
+| `/cv/` | Le CV complet, en HTML : même identité que `/`, imprimable tel quel. |
+| `/3d/` | La salle serveur interactive (Three.js, chargée seulement ici). Accès : le bouton de l'ouverture, la porte en bas de `/`, ou « Salle 3D » dans la navigation. |
 | `/classique/` | Ancienne adresse : redirige vers `/` (en gardant l'ancre `#projets`…). |
 
 ---
@@ -41,9 +40,10 @@ npm run a11y           # axe-core sur / et /cv/, thèmes sombre et clair, avec e
 npm run layout         # nom sur 2 lignes au plus et aucun débordement, à 320, 390, 768 et 1440 px (normal, reduced-motion, sans JS)
 npm run shots          # captures 1440×900, 390×844, reduced-motion, sans JS → ./shots/
 npm run lighthouse     # Lighthouse desktop sur / et /cv/
+npm run images         # re-photographie la salle 3D → public/salle/ (voir « Les images »)
 ```
 
-`a11y`, `layout`, `shots` et `lighthouse` pilotent le Edge ou le Chrome **déjà installé** (aucun navigateur
+`a11y`, `layout`, `shots`, `images` et `lighthouse` pilotent le Edge ou le Chrome **déjà installé** (aucun navigateur
 téléchargé) ; un autre chemin se donne avec `BROWSER_PATH=…`. Le site est servi sous `/portfolio_3d/`,
 comme sur GitHub Pages.
 
@@ -53,7 +53,7 @@ Tout le contenu vit dans `src/data/` — **ni la page 2D ni la scène 3D ne se t
 
 | Fichier | Contenu |
 | --- | --- |
-| `src/data/projects.ts` | Une entrée = une carte projet (2D) et une baie dans la salle (3D). `archived: true` : listé dans « Plus anciens » (2D), sans baie. |
+| `src/data/projects.ts` | Une entrée = une ligne (2D) et une baie dans la salle (3D). `archived: true` : listé dans « Archives » (2D), sans baie. |
 | `src/data/skills.ts` | Un domaine = une colonne (2D) / une baie (3D) ; une compétence = une ligne avec l'endroit où je m'en suis servi et les projets liés (pas de jauge). |
 | `src/data/profile.ts` | Hero, À propos, parcours, contact, CV. |
 | `src/data/perso.ts` | Le coin perso de la salle 3D : textes des panneaux (Saint Jean, escalade, guitare, Gris Poil). |
@@ -64,8 +64,8 @@ Tout le contenu vit dans `src/data/` — **ni la page 2D ni la scène 3D ne se t
   id: 'mon-projet',               // ancre de la fiche : /#mon-projet (2D) et /3d/#mon-projet
   title: 'Mon projet',
   short: 'Mon projet',            // nom court : liens depuis les compétences, étiquettes 3D
-  status: 'online',               // 'online' (LED verte) | 'building' (ambre) | 'slot' (baie vide)
-  hostname: 'mon-projet-prod-01', // affiché dans l'écran de la carte
+  status: 'online',               // 'online' (Terminé) | 'building' (En cours) | 'slot' (À venir)
+  hostname: 'mon-projet-prod-01', // ticker du poste de supervision et ping (3D)
   tagline: 'Une phrase d’accroche.',
   description: 'Paragraphe 1.\n\nParagraphe 2.',
   context: 'SAE / alternance / perso',
@@ -77,13 +77,23 @@ Tout le contenu vit dans `src/data/` — **ni la page 2D ni la scène 3D ne se t
   ],
   stack: ['Docker', 'Kubernetes'],
   links: [{ label: 'Code source', url: 'https://github.com/…', kind: 'github' }],
-  cover: 'projets/mon-projet.webp', // optionnel : capture dans public/projets/, format ~16:10
+  cover: 'projets/mon-projet.webp', // optionnel : capture dans public/projets/, format 4:3
   coverAlt: 'Écran d’accueil de Mon projet',
 },
 ```
 
-Sans `cover`, l'écran de la carte affiche un terminal généré depuis les données (hostname,
-statut, stack). Les emplacements `slot` sont regroupés en une seule carte « N emplacements libres ».
+**Les images.** Les baies et la salle ne sont pas dessinées : ce sont des photos de la vraie salle 3D, faites par
+`scripts/salle-images.mjs` (rangées dans `public/salle/`, à committer). Après avoir ajouté un projet, ou changé la salle :
+
+```bash
+npm run build && npm run images && npm run build
+```
+
+Un projet sans image s'affiche quand même (la ligne et la fiche n'ont alors que du texte). Dès que `cover` est renseigné,
+la vraie capture remplace la photo de la baie dans la fiche.
+
+**Les statuts** sont écrits à un seul endroit, `src/shared/project.ts` : « En cours », « Terminé », « À venir », en 2D
+comme dans la salle.
 
 **Le CV** (`/cv/`) est généré en HTML depuis `profile.ts`, `projects.ts` et `skills.ts` : lisible,
 indexable et imprimable (bouton « Imprimer / PDF »). Pour proposer aussi un PDF, dépose-le dans
@@ -108,82 +118,76 @@ classique/index.html     redirection vers /
 src/data/                SEULE source de contenu
 src/render/              rendu HTML statique, exécuté par Vite (Node) au build
   site.ts                  toutes les sections de /
-  figures.ts               les figures tramées (SVG déterministes)
   cv.ts                    /cv/
-  shared.ts                statuts, codes d'inventaire, liens externes
+  shared.ts                images de public/, liens externes, espaces insécables
+src/shared/              commun à la 2D et à la salle : statuts et faits d'un projet
+src/styles/              l'identité : tokens.css (partout), page.css (/ et /cv/)
 src/site/                page 2D côté navigateur
   boot.ts                  un seul petit script, sans librairie (~2 Ko gzip)
   site.css                 toute la page (thème sombre/clair, impression)
 src/cv/                  styles de /cv/ (aucun JS utile)
+public/salle/            photos de la salle 3D (npm run images)
 src/three/               la salle 3D
-scripts/                 vérifications (captures, axe, mise en page, Lighthouse, budget)
+scripts/                 vérifications (captures, axe, mise en page, Lighthouse, budget) et photos de la salle
 ```
 
-## La page 2D — « DC-01 — Technical Archive »
+## L'identité — « Peint au sol »
 
-Swiss design × documentation industrielle × portfolio éditorial. La 2D a sa propre identité
-(une archive claire, typographique) ; le spectacle est réservé à la 3D.
+Elle vient de la salle elle-même : la peinture jaune des marquages au sol, les plaques sombres, les baies.
+Les mêmes couleurs, la même police et les mêmes composants servent à `/`, `/cv/` et à l'interface de la salle 3D
+(`src/styles/tokens.css`).
 
-**Système.** Grille 12 colonnes (4 en mobile), largeur max 1360 px, marges 64 px / 20 px,
-sections espacées de 96–144 px, filets de 1 px, arrondis 0–2 px, **aucune ombre, aucun dégradé**,
-transitions de 150–250 ms, alignement à gauche.
+- **Une police** : Archivo, en largeur 125 % et graisse 800 pour les titres, normale pour le texte. IBM Plex Mono ne sert
+  qu'aux terminaux de la salle 3D.
+- **Une couleur d'accent** : le jaune. En aplat sous un texte sombre, ou en texte sur fond sombre ; jamais en texte sur
+  fond clair. Les LED, néons et écrans de la salle sont du décor, ils gardent leurs couleurs.
+- **Des traits de 2 px**, une bande jaune de 6 px pour ouvrir une fiche ou un panneau. Pas d'arrondi, pas d'ombre.
+- **Pas d'étiquette décorative** : ni numéro de figure, ni numéro de section, ni code de baie.
 
-| Rôle | Police | Valeur |
+| Couleur | Sombre | Clair |
 | --- | --- | --- |
-| Titres | Space Grotesk | hero jusqu'à 196 px (suit la largeur : toujours 2 lignes), sections 40–64 px, projets 24–32 px |
-| Texte | IBM Plex Sans | 16–18 px |
-| Métadonnées | IBM Plex Mono | 11–12 px, capitales — jamais pour le texte courant |
+| Fond | `#0B0E11` | `#DFE1DE` |
+| Texte | `#EEF0EE` | `#14171A` |
+| Texte secondaire | `#A9B0B3` | `#4A5154` |
+| Séparateurs | `#2B3237` | `#B3B8B4` |
+| Peinture (accent) | `#EAC54F` | `#EAC54F` |
 
-| Couleur | Clair | Sombre |
+| Composant | En 2D | Dans la salle |
 | --- | --- | --- |
-| Fond | `#F2F1ED` | `#131513` |
-| Texte | `#171917` | `#ECEBE6` |
-| Texte secondaire | `#565A53` | `#A7ABA2` |
-| Séparateurs | `#CECEC6` | `#2C302B` |
-| Accent (signature, rare) | `#315D46` | `#8FC2A5` |
+| Plaque sombre | en-tête, barre de la fiche, notification | boutons, inventaire, aide, notification |
+| Plaque jaune | projet « En cours », lien courant, ligne survolée | étiquettes des baies, destination survolée du plan |
+| Bande de 6 px | sous le titre de la fiche | en haut du panneau et du plan |
+| `.btn`, `.status`, `.facts` | boutons, statut, faits d'une fiche | les mêmes |
 
-**Signature graphique : les figures tramées** (`src/render/figures.ts`). Un champ de lignes
-fines ; la forme apparaît là où elles s'épaississent. Une figure par projet (`figure` dans
-`projects.ts` : baie, radar, trajet, cluster…), numérotée « FIG. 0n ». Une vraie capture
-(`cover`) la remplace dès qu'elle existe.
+## La page 2D
 
 | Bloc | Contenu |
 | --- | --- |
-| En-tête | `NG.` + une ligne de liens texte. Section courante soulignée. Sous 560 px, un bouton « Menu » ouvre la liste de toutes les sections (`Échap`, tap dehors ou choix : il se referme). |
-| Ouverture | Le nom en très grand, un sommaire paginé (P.01…, à droite du nom ; sous le nom sur petit écran), une bande de métadonnées, un texte et FIG. 01 en composition asymétrique. |
-| 01 / Index | Les projets en lignes numérotées (n°, figure, titre, métadonnées). Clic → étude de cas dans un panneau latéral (`<dialog>`) : métadonnées, figure, rubriques. Archives en lignes simples. |
-| 02 / Expertise | Trois colonnes typographiques ; chaque compétence renvoie au projet qui la montre. |
-| 03 / À propos | Texte, faits, parcours en tableau. |
-| 04 / Contact | L'e-mail en grand (+ copier), GitHub, CV. |
-| 05 / DC-01 | Le sas vers la 3D : une figure de porte dont les vantaux s'écartent au survol. |
+| En-tête | Le nom et les liens ; la section courante est peinte. Sous 820 px, un bouton « Menu » ouvre la liste (`Échap`, tap dehors ou choix : il se referme). |
+| Ouverture | La salle en photo (une image par format, en largeur et en hauteur), le nom peint en perspective sur le sol, l'accroche et le bouton vers la salle 3D. |
+| Projets | Une ligne par projet, avec sa baie. Clic → la fiche dans un panneau (`<dialog>`) : titre, photo de la baie ouverte, faits, rubriques. |
+| Compétences | Trois colonnes ; chaque compétence renvoie au projet qui la montre. |
+| À propos, Contact | Texte, faits, parcours ; l'e-mail en grand (+ copier), GitHub, CV. |
+| Salle 3D | Une porte à deux vantaux entrouverte sur la vraie salle ; elle s'ouvre au survol ou au focus du bouton (au doigt : quand on arrive devant). |
 
-**Motion design — une seule grammaire, empruntée à la salle serveur.**
-- Ouverture : le nom monte lettre par lettre, le filet se trace, les métadonnées « se tapent »,
-  FIG. 01 s'imprime ligne à ligne (barre de scan) puis les serveurs glissent dans la baie.
-- Le nom suit le pointeur : la graisse de Space Grotesk (police variable) passe de 500 à 700
-  autour de la souris.
-- Barre de lecture dans le filet de l'en-tête (`animation-timeline: scroll()`).
-- À l'entrée à l'écran, une fois : filets tracés, titres qui sortent d'un masque, lignes de
-  l'index en cascade, figures imprimées, compétences qui s'allument une à une.
-- Survol d'un projet : la ligne se sélectionne, la figure se rescanne, le titre avance.
-- Fiche : le panneau glisse, puis son contenu en cascade ; fermeture animée (Échap compris).
-- Vers la 3D : un store à lamelles (la trame des figures) se ferme sur la page.
+**Motion design — deux gestes : la lumière s'allume, la peinture se pose.**
+- Ouverture : les néons s'allument, puis le nom se peint lettre par lettre.
+- Le nom suit le pointeur : la lettre pointée reste grasse, les autres s'amincissent (police variable).
+- Survol d'un projet : un coup de rouleau jaune passe sur la ligne.
+- Vers la 3D : la porte se referme sur la page.
 
 Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
 `prefers-reduced-motion`, rien n'est caché et rien ne bouge.
 
-`/cv/` suit la même direction : un document en grille, imprimable tel quel.
-
 ### Décisions
 
 - **Le HTML est complet sans JS.** Tout est pré-rendu ; sans JS, le détail des projets est
-  affiché directement dans les cartes.
+  affiché directement sous chaque ligne.
 - **Aucune librairie** : GSAP et Lenis ont été retirés avec l'ancienne version, trop chargée.
-  JS de la page : ~2 Ko gzip.
-- **Aucun contenu inventé** : tout vient de `src/data/` ; seuls des repères d'interface
-  (numéros, « FIG. », « DC-01 ») sont ajoutés.
-- **Sans WebGL 2** : la porte reste fermée (ce n'est plus un lien), avec un message clair, et le
-  bouton « 3D » disparaît. `/3d/` sans WebGL renvoie sur `/` avec un avis.
+  JS de la page : ~3 Ko gzip.
+- **Aucun contenu inventé** : tout vient de `src/data/`, et les images sont celles de la salle.
+- **Sans WebGL 2** : la porte reste fermée, avec un message clair, et les liens vers la salle
+  disparaissent. `/3d/` sans WebGL renvoie sur `/` avec un avis.
 
 ## Dans la salle (3D)
 
@@ -199,7 +203,7 @@ Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
 À l'arrivée, le robot, le poste NOC et la première allée tiennent dans l'image : **allée A = les projets**,
 juste devant l'entrée ; **allée B = les compétences**, derrière ; le CV (legacy) au fond.
 Le nom de chaque baie est écrit au-dessus d'elle ; si deux étiquettes se gênent, la plus loin du robot se
-réduit à son code. Au survol, la baie s'allume et son étiquette passe devant.
+réduit à une pastille. Au survol, la baie s'allume et son étiquette passe devant.
 
 Approche une baie : elle s'ouvre, ses serveurs glissent hors des rails et le panneau apparaît.
 En pilote automatique, le robot n'ouvre que sa destination : les baies croisées en route restent fermées
@@ -273,16 +277,16 @@ code et fusionné par matériau (une quinzaine de draw calls), sans aucun modèl
   - landmarks (`header`, `nav`, `main`, `footer`), un `h1`, un `h2` par section ;
   - lien d'évitement ; les ancres internes donnent le focus au titre de la section ;
   - la fiche projet est un `<dialog>` natif : focus sur le titre, `Échap`, focus rendu au bouton ;
-  - aucune information portée seulement par la couleur : chaque LED a son texte (« En ligne »,
-    « En pratique »…) ;
-  - le décor (baie, écrans-terminaux, porte) est `aria-hidden` ;
+  - aucune information portée seulement par la couleur : chaque statut est écrit (« En cours »,
+    « Terminé ») ;
+  - les images de décor (baies des lignes, porte) sont ignorées des lecteurs d'écran ;
   - rien ne clignote seul plus de 5 s (WCAG 2.2.2).
 - Navigation clavier complète dans la 3D (plan de salle en `<dialog>`, panneaux en vrai HTML,
   focus rendu à la fermeture).
 - **Animations réduites dans la 3D** : un avertissement propose d'abord la version 2D, d'où que vienne le
   visiteur. S'il entre quand même, la salle passe en mode calme : pas d'intro, de secousse, de
   clignotement ni de mouvement décoratif ; le robot et la caméra se déplacent normalement.
-- HUD de la salle : texte de 12 px minimum sur fond sombre presque opaque (≥ 4,5:1 quel que soit le
+- HUD de la salle : texte de 12 px minimum sur plaque sombre presque opaque (≥ 4,5:1 quel que soit le
   décor). Les notifications s'affichent en bas, au-dessus de l'aide (et de la fiche en mobile).
 - Thème clair automatique (`prefers-color-scheme`) et styles d'impression sur `/` et `/cv/`.
 

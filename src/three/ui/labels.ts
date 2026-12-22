@@ -6,7 +6,7 @@ interface Entry {
   item: Item;
   el: HTMLElement;
   pos: THREE.Vector3;
-  /** Tailles à l'écran : avec le nom, puis avec le code seul. Mesurées une fois par format d'écran. */
+  /** Tailles à l'écran : avec le nom, puis réduite à une pastille. Mesurées une fois par format d'écran. */
   full: [number, number];
   short: [number, number];
   x: number;
@@ -20,7 +20,7 @@ const GAP = 2;
 /**
  * Étiquettes flottantes au-dessus des baies (purement visuelles, aria-hidden).
  * Le nom s'affiche dès qu'il y a la place, sans survol : la plus proche du robot passe d'abord,
- * puis les autres se réduisent à leur code, ou s'effacent, si elles la recouvrent.
+ * puis les autres se réduisent à une pastille, ou s'effacent, si elles la recouvrent.
  */
 export class Labels {
   private readonly entries: Entry[] = [];
@@ -32,9 +32,7 @@ export class Labels {
     for (const item of items) {
       const el = document.createElement('div');
       el.className = `rack-label rack-label--${item.kind}`;
-      el.dataset.status = item.project?.status ?? item.kind;
-      el.innerHTML = `<span class="rl-code"></span><span class="rl-name"></span>`;
-      el.querySelector('.rl-code')!.textContent = item.code;
+      el.innerHTML = '<span class="rl-name"></span>';
       el.querySelector('.rl-name')!.textContent = item.label;
       container.appendChild(el);
       const y = item.labelY ?? (item.kind === 'about' ? 3.75 : item.kind === 'cv' ? 2.55 : RACK.h + 0.38);

@@ -26,9 +26,6 @@ export interface ProjectSection {
   list?: string[];
 }
 
-/** Figure de la fiche (page 2D) : une composition de lignes, une par projet. */
-export type FigureKind = 'rack' | 'radar' | 'route' | 'twin' | 'pair' | 'tiers' | 'grid';
-
 export interface Project {
   /** Identifiant unique, utilisé dans l'URL (ex : `#scanopy`). Minuscules, sans espace. */
   id: string;
@@ -57,17 +54,13 @@ export interface Project {
    */
   archived?: boolean;
   /**
-   * Capture du projet (optionnel), affichée dans l'écran de la carte.
-   * Chemin relatif au dossier `public/` (ex : `projets/scanopy.webp`), format paysage ~16:9.
-   * Sans capture, l'écran affiche un terminal généré depuis les données.
+   * Capture du projet (optionnel), affichée en tête de sa fiche.
+   * Chemin relatif au dossier `public/` (ex : `projets/scanopy.webp`), format paysage 4:3.
+   * Sans capture, la fiche montre la baie du projet dans la salle 3D (`npm run images`).
    */
   cover?: string;
   /** Texte alternatif de la capture (obligatoire si `cover` est renseigné). */
   coverAlt?: string;
-  /** Figure tramée affichée sans capture (page 2D). */
-  figure?: FigureKind;
-  /** Légende de la figure (« FIG. 02 — … »). */
-  figureCaption?: string;
 }
 
 export interface Skill {

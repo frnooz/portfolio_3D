@@ -15,6 +15,7 @@ const TYPES = {
   '.json': 'application/json',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
+  '.webp': 'image/webp',
 };
 
 export const BASE = '/portfolio_3d/';

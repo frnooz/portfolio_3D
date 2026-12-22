@@ -5,9 +5,9 @@
  *  - la graisse du nom qui suit le pointeur (police variable)
  *  - la fiche projet en <dialog> natif (étude de cas), avec lien direct /#id
  *  - la copie de l'e-mail (annoncée aux lecteurs d'écran)
- *  - la section courante dans la navigation (soulignement)
- *  - le menu des petits écrans (sans JS, le sommaire sous le nom suffit)
- *  - le sas vers la 3D (store à lamelles) et son repli sans WebGL 2
+ *  - la section courante dans la navigation
+ *  - le menu des petits écrans (sans JS, les liens restent affichés)
+ *  - la porte vers la 3D et son repli sans WebGL 2
  * Toute l'animation est en CSS ; en reduced-motion, rien ne bouge et rien n'est caché.
  */
 import '../styles/tokens.css';
@@ -42,7 +42,7 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
   }
 }
 
-// ── le nom : la graisse suit le pointeur (Space Grotesk variable, 500 → 700) ─
+// ── le nom : la peinture s'épaissit sous le pointeur (Archivo variable) ─────
 {
   const name = $('.hero-name');
   const chars = name ? $$<HTMLSpanElement>('.ch', name) : [];
@@ -62,8 +62,9 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
       raf = 0;
       chars.forEach((c, i) => {
         const d = Math.hypot(px - centers[i].x, (py - centers[i].y) * 1.4);
-        const k = Math.max(0, 1 - d / 260);
-        c.style.fontWeight = String(Math.round(500 + 200 * k * k));
+        // repos : 800 (site.css) ; la lettre pointée monte à 900, ses voisines s'amincissent
+        const k = Math.max(0, 1 - d / 420);
+        c.style.fontWeight = String(Math.round(900 - 500 * (1 - k)));
       });
     };
     name.addEventListener('pointerenter', measure);
@@ -179,16 +180,14 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
   const dlg = document.createElement('dialog');
   dlg.className = 'sheet';
   dlg.setAttribute('aria-labelledby', 'sheet-title');
-  dlg.innerHTML = `<div class="sheet-in">
-    <div class="sheet-bar"><p class="meta sheet-kicker"></p>
-    <button class="sheet-close" type="button">Fermer<span class="sr-only"> la fiche</span></button></div>
-    <h2 id="sheet-title" tabindex="-1"></h2>
-    <p class="cs-tag"></p>
-    <div class="sheet-body"></div></div>`;
+  dlg.innerHTML = `<div class="sheet-bar"><button class="sheet-close" type="button">Fermer<span class="sr-only"> la fiche</span></button></div>
+    <div class="sheet-head"><div><h2 id="sheet-title" tabindex="-1"></h2><p></p></div></div>
+    <div class="sheet-body"></div>`;
   document.body.append(dlg);
   const title = $('#sheet-title', dlg)!;
-  const kicker = $('.sheet-kicker', dlg)!;
-  const tag = $('.cs-tag', dlg)!;
+  const bar = $('.sheet-bar', dlg)!;
+  const head = $('.sheet-head', dlg)!;
+  const tag = $('p', head)!;
   const body = $('.sheet-body', dlg)!;
   let trigger: HTMLElement | null = null;
 
@@ -197,11 +196,15 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
     if (!entry) return;
     trigger = from;
     title.textContent = $('.entry-title-text', entry)?.textContent ?? '';
-    kicker.textContent = $('.cs-kicker', entry)?.textContent ?? '';
-    tag.textContent = $('.cs-tag', entry)?.textContent ?? '';
-    const cs = $('[data-sheet-body]', entry)?.cloneNode(true) as HTMLElement | undefined;
-    // cascade d'apparition dans la fiche
-    if (cs) [...cs.children].forEach((c, k) => (c as HTMLElement).style.setProperty('--k', String(k)));
+    tag.textContent = $('.entry-tag', entry)?.textContent ?? '';
+    // statut, photo et contenu : ceux de la page, déjà écrits dans le HTML
+    const copy = (sel: string) => $(sel, entry)?.cloneNode(true) as HTMLElement | undefined;
+    $('.status', bar)?.remove();
+    bar.prepend(...[copy('.status')].filter((x) => !!x));
+    $('.cs-photo', head)?.remove();
+    head.append(...[copy('.cs-photo')].filter((x) => !!x));
+    const cs = copy('[data-sheet-body]');
+    cs?.querySelectorAll('h4').forEach((h) => h.setAttribute('aria-level', '3')); // ici, juste sous le h2 de la fiche
     body.replaceChildren(...(cs ? [cs] : []));
     dlg.classList.toggle('closing', false);
     dlg.showModal();
@@ -244,22 +247,24 @@ for (const btn of $$<HTMLButtonElement>('[data-copy]')) {
   // lien direct vers un projet (/#scanopy) : on ouvre sa fiche
   const hash = decodeURIComponent(location.hash.slice(1));
   const btn = hash ? $<HTMLButtonElement>(`[data-open="${CSS.escape(hash)}"]`) : null;
-  if (btn) open(hash, btn);
+  if (btn) {
+    open(hash, btn);
+    // le navigateur suit l'ancre après nous et reprend le focus : on le rend au titre de la fiche
+    window.addEventListener('load', () => window.setTimeout(() => dlg.open && title.focus(), 100));
+  }
 }
 
 // ── WebGL 2 et sas vers la 3D ─────────────────────────────────────────────
 {
-  const door = $<HTMLAnchorElement>('.door');
   const idle = (cb: () => void) =>
     typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 1500 }) : globalThis.setTimeout(cb, 300);
   idle(() => {
-    if (hasWebGL()) return;
-    root.classList.add('no-webgl');
-    door?.removeAttribute('href'); // plus un lien : ni focus, ni lien mort
+    // la porte reste fermée et les liens vers la salle disparaissent (site.css)
+    if (!hasWebGL()) root.classList.add('no-webgl');
   });
 
   // clic pour entrer : on précharge la salle pendant que le sas se referme (~0,8 s).
-  // Seulement au clic : un simple survol du lien « 3D » du menu ne télécharge rien.
+  // Seulement au clic : un simple survol du lien « Salle 3D » du menu ne télécharge rien.
   // Rien non plus en mode économie de données.
   let warmed = false;
   const warm = (a: HTMLAnchorElement) => {

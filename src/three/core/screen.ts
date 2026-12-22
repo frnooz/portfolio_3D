@@ -75,3 +75,5 @@ export function textTexture(
 /** Les polices web doivent être prêtes avant de peindre du texte dans un canvas. */
 export const FONT_MONO = '"IBM Plex Mono", ui-monospace, monospace';
 export const FONT_DISPLAY = '"Archivo Variable", "Archivo", "Arial Narrow", sans-serif';
+/** La peinture au sol : seule couleur d'accent, la même que `--accent` dans tokens.css. */
+export const PAINT = '#eac54f';

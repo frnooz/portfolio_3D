@@ -9,9 +9,8 @@ export class Toast {
     this.announcer = document.getElementById('announcer')!;
   }
 
-  show(text: string, tone: 'info' | 'ok' | 'warn' = 'info', ms = 3200) {
+  show(text: string, ms = 3200) {
     this.el.textContent = text;
-    this.el.dataset.tone = tone;
     this.el.classList.add('is-on');
     this.announcer.textContent = text;
     window.clearTimeout(this.timer);

@@ -23,6 +23,7 @@ import { Labels } from './ui/labels';
 import { RoomMap } from './ui/map';
 import { TouchControls } from './ui/touch';
 import { Toast } from './ui/toast';
+import { PAINT } from './core/screen';
 
 const MAX_DOTS = 160;
 
@@ -142,7 +143,7 @@ export class Experience {
     // pastilles du trajet en pilote automatique
     this.dots = new THREE.InstancedMesh(
       new THREE.CircleGeometry(0.07, 10).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color('#5ce1ff').multiplyScalar(2), toneMapped: false, transparent: true }),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(PAINT).multiplyScalar(1.6), toneMapped: false, transparent: true }),
       MAX_DOTS,
     );
     this.dots.count = 0;
@@ -155,7 +156,7 @@ export class Experience {
     this.post = new Post(this.renderer, this.scene, this.rig.camera, isCoarsePointer() ? 1 : 2);
     this.post.onChange = (level: QualityLevel, dpr: number) => this.atmosphere.setQuality(level, dpr);
     this.post.onStruggle = () =>
-      this.toast.show('Ton appareil a du mal avec la 3D — la version 2D est dispo en haut à droite.', 'warn', 7000);
+      this.toast.show('Ton appareil a du mal avec la 3D — la version 2D est dispo en haut à droite.', 7000);
     this.atmosphere.setQuality(this.post.level, this.post.dpr);
 
     // son : coupé par défaut, choix mémorisé (mais jamais relancé sans geste de l'utilisateur)
@@ -298,14 +299,13 @@ export class Experience {
             matchMedia('(pointer: coarse)').matches
               ? 'Glisse pour piloter le robot, touche une baie pour y aller.'
               : 'Pilote le robot avec ZQSD, WASD ou les flèches — ou clique sur une baie.',
-            'info',
             5200,
           ),
         400,
       );
     if (document.getElementById('btn-sound')?.dataset.wanted === 'on') {
       // le navigateur exige un geste : on rappelle juste que le son était activé
-      window.setTimeout(() => this.toast.show('Son coupé — le bouton « Son » le réactive.', 'info', 3000), 6200);
+      window.setTimeout(() => this.toast.show('Son coupé — le bouton « Son » le réactive.', 3000), 6200);
     }
   }
 
@@ -342,7 +342,7 @@ export class Experience {
       const host =
         best.project?.hostname ?? best.domain?.hostname ?? best.perso?.host ?? (best.kind === 'cv' ? 'legacy-srv-1998' : 'supervision-01');
       const ms = (bd * 0.11 + 0.08).toFixed(2).replace('.', ',');
-      window.setTimeout(() => this.toast.show(`64 octets de ${host} : icmp_seq=1 ttl=64 temps=${ms} ms`, 'ok'), 450);
+      window.setTimeout(() => this.toast.show(`64 octets de ${host} : icmp_seq=1 ttl=64 temps=${ms} ms`), 450);
     }
   }
 
@@ -353,7 +353,7 @@ export class Experience {
     this.robot.setMood('bump', 1.6);
     this.shake(0.25);
     this.sound.bump(4);
-    this.toast.show("visiteur n'est pas dans le fichier sudoers. Cet incident sera signalé.", 'warn', 4200);
+    this.toast.show("visiteur n'est pas dans le fichier sudoers. Cet incident sera signalé.", 4200);
   }
 
   // ── navigation ─────────────────────────────────────────
@@ -377,7 +377,7 @@ export class Experience {
     const p = this.robot.position;
     const path = this.nav.find(p.x, p.z, x, z);
     if (!path || !path.length) {
-      this.toast.show('Route introuvable — essaie un autre point.', 'warn');
+      this.toast.show('Route introuvable — essaie un autre point.');
       return;
     }
     if (item && this.panel.dismissed === item.id) this.panel.dismissed = null;
@@ -385,7 +385,7 @@ export class Experience {
     this.goal = item;
     this.parked = null;
     this.layDots(p.x, p.z, path);
-    if (item) this.toast.show(`Pilote auto → ${item.code} · ${item.label}`);
+    if (item) this.toast.show(`Pilote auto → ${item.label}`);
   }
 
   private stopAutopilot() {
@@ -598,7 +598,7 @@ export class Experience {
         document.getElementById('inventory')!.classList.add('is-complete');
         window.setTimeout(() => {
           this.robot.celebrate();
-          this.toast.show('Inventaire complet ✓ Tu as tout inspecté — merci de la visite !', 'ok', 5200);
+          this.toast.show('Inventaire complet ✓ Tu as tout inspecté — merci de la visite !', 5200);
         }, 900);
       }
     }
@@ -616,7 +616,7 @@ export class Experience {
         this.robot.celebrate();
         this.sound.celebrate();
         this.perso.ping();
-        this.toast.show('Coin perso au complet : raviole, bloc, guitare et Gris Poil. Enchanté !', 'ok', 5200);
+        this.toast.show('Coin perso au complet : raviole, bloc, guitare et Gris Poil. Enchanté !', 5200);
       }, 900);
     }
   }

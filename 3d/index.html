@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Salle serveur — Noah Guglielmino</title>
     <meta name="description" content="Explore le portfolio de Noah Guglielmino, étudiant BUT R&amp;T DevCloud, sous la forme d'une salle serveur en 3D pilotée par un petit robot de maintenance.">
-    <meta name="theme-color" content="#06080a">
+    <meta name="theme-color" content="#0b0e11">
     <link rel="icon" href="../favicon.svg" type="image/svg+xml">
     <noscript>
       <style>
         .boot { display: none; }
-        .noscript { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; background: #06080a; color: #e8edf1; font: 16px/1.6 monospace; text-align: center; }
-        .noscript a { color: #5ce1ff; }
+        .noscript { position: fixed; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; background: #0b0e11; color: #eef0ee; font: 16px/1.6 system-ui, sans-serif; text-align: center; }
+        .noscript a { color: #eac54f; }
       </style>
     </noscript>
   </head>
@@ -19,13 +19,10 @@
     <nav aria-label="Accès rapide"><a class="skip-link" href="../">Passer à la version 2D (sans 3D)</a></nav>
 
     <header class="hud-top">
-      <a class="hud-brand" href="../">
-        <strong>Noah Guglielmino</strong>
-        <span>DC-01 · salle serveur</span>
-      </a>
+      <a class="hud-brand" href="../">Noah Guglielmino</a>
       <nav class="hud-actions" aria-label="Commandes de la salle">
         <button id="btn-map" class="hud-btn" type="button" aria-haspopup="dialog" aria-controls="map"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1.5 3.5 5.5 2l5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5zM5.5 2v10.5M10.5 3.5V14"/></svg><span class="lbl">Plan</span><kbd class="kbd-hint">M</kbd></button>
-        <button id="btn-sound" class="hud-btn" type="button" aria-pressed="false"><span class="led" aria-hidden="true"></span><span class="lbl">Son coupé</span></button>
+        <button id="btn-sound" class="hud-btn" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 6h2.5L8 3v10L4.5 10H2zM10.5 5.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.5 6.5 0 0 1 0 9"/></svg><span class="lbl">Son coupé</span></button>
         <a class="hud-btn" href="../"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 3h12M2 8h12M2 13h8"/></svg><span class="lbl">Version 2D</span></a>
       </nav>
     </header>
@@ -40,7 +37,7 @@
 
       <div id="boot" class="boot">
         <div class="boot-inner">
-          <div class="boot-head"><strong>DC-01</strong><span>noah guglielmino · salle serveur</span></div>
+          <div class="boot-head"><strong>Noah Guglielmino</strong></div>
           <div class="boot-log" aria-hidden="true"></div>
           <div class="boot-foot">
             <progress class="boot-bar" max="100" value="0" aria-label="Chargement de la salle serveur">0 %</progress>
@@ -53,8 +50,8 @@
             <h2 id="mg-title">Animations réduites détectées</h2>
             <p>Ton système demande de limiter les animations. La salle 3D bouge beaucoup : la version 2D contient exactement le même contenu, sans mouvement.</p>
             <div class="mg-actions">
-              <a class="primary" href="../">Version 2D (recommandé)</a>
-              <button type="button" data-enter>Entrer quand même dans la salle</button>
+              <a class="btn" href="../">Version 2D (recommandé)</a>
+              <button class="btn btn--quiet" type="button" data-enter>Entrer quand même dans la salle</button>
             </div>
           </div>
         </div>
