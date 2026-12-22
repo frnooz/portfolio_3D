@@ -38,11 +38,12 @@ npm run build          # tsc --noEmit + vite build
 npm run validate       # html-validate + validateur W3C Nu (Java 11 ou plus)
 npm run budget         # JS de la page 2D, gzip, librairies comprises (échoue > 80 Ko)
 npm run a11y           # axe-core sur / et /cv/, thèmes sombre et clair, avec et sans animations
+npm run layout         # nom sur 2 lignes au plus et aucun débordement, à 320, 390, 768 et 1440 px (normal, reduced-motion, sans JS)
 npm run shots          # captures 1440×900, 390×844, reduced-motion, sans JS → ./shots/
 npm run lighthouse     # Lighthouse desktop sur / et /cv/
 ```
 
-`a11y`, `shots` et `lighthouse` pilotent le Edge ou le Chrome **déjà installé** (aucun navigateur
+`a11y`, `layout`, `shots` et `lighthouse` pilotent le Edge ou le Chrome **déjà installé** (aucun navigateur
 téléchargé) ; un autre chemin se donne avec `BROWSER_PATH=…`. Le site est servi sous `/portfolio_3d/`,
 comme sur GitHub Pages.
 
@@ -115,7 +116,7 @@ src/site/                page 2D côté navigateur
   site.css                 toute la page (thème sombre/clair, impression)
 src/cv/                  styles de /cv/ (aucun JS utile)
 src/three/               la salle 3D
-scripts/                 vérifications (captures, axe, Lighthouse, budget)
+scripts/                 vérifications (captures, axe, mise en page, Lighthouse, budget)
 ```
 
 ## La page 2D — « DC-01 — Technical Archive »
@@ -129,7 +130,7 @@ transitions de 150–250 ms, alignement à gauche.
 
 | Rôle | Police | Valeur |
 | --- | --- | --- |
-| Titres | Space Grotesk | hero 64–196 px, sections 40–64 px, projets 24–32 px |
+| Titres | Space Grotesk | hero jusqu'à 196 px (suit la largeur : toujours 2 lignes), sections 40–64 px, projets 24–32 px |
 | Texte | IBM Plex Sans | 16–18 px |
 | Métadonnées | IBM Plex Mono | 11–12 px, capitales — jamais pour le texte courant |
 
@@ -148,8 +149,8 @@ fines ; la forme apparaît là où elles s'épaississent. Une figure par projet 
 
 | Bloc | Contenu |
 | --- | --- |
-| En-tête | `NG.` + une ligne de liens texte. Section courante soulignée. |
-| Ouverture | Le nom en très grand, un sommaire paginé (P.01…), une bande de métadonnées, un texte et FIG. 01 en composition asymétrique. |
+| En-tête | `NG.` + une ligne de liens texte. Section courante soulignée. Sous 560 px, un bouton « Menu » ouvre la liste de toutes les sections (`Échap`, tap dehors ou choix : il se referme). |
+| Ouverture | Le nom en très grand, un sommaire paginé (P.01…, à droite du nom ; sous le nom sur petit écran), une bande de métadonnées, un texte et FIG. 01 en composition asymétrique. |
 | 01 / Index | Les projets en lignes numérotées (n°, figure, titre, métadonnées). Clic → étude de cas dans un panneau latéral (`<dialog>`) : métadonnées, figure, rubriques. Archives en lignes simples. |
 | 02 / Expertise | Trois colonnes typographiques ; chaque compétence renvoie au projet qui la montre. |
 | 03 / À propos | Texte, faits, parcours en tableau. |
@@ -196,6 +197,8 @@ Tout est en CSS, déclenché par un `IntersectionObserver` ; sans JS ou avec
 | Ping | `Espace` | — |
 
 Approche une baie : elle s'ouvre, ses serveurs glissent hors des rails et le panneau apparaît.
+En pilote automatique, le robot n'ouvre que sa destination : les baies croisées en route restent fermées
+et ne comptent pas dans l'inventaire.
 Il y a aussi un inventaire de visite, des liens directs vers chaque baie (`/3d/#scanopy`)… et une commande à ne pas taper.
 
 ### L'appart (coin perso)
@@ -267,6 +270,11 @@ code et fusionné par matériau (une quinzaine de draw calls), sans aucun modèl
   - rien ne clignote seul plus de 5 s (WCAG 2.2.2).
 - Navigation clavier complète dans la 3D (plan de salle en `<dialog>`, panneaux en vrai HTML,
   focus rendu à la fermeture).
+- **Animations réduites dans la 3D** : un avertissement propose d'abord la version 2D, d'où que vienne le
+  visiteur. S'il entre quand même, la salle passe en mode calme : pas d'intro, de secousse, de
+  clignotement ni de mouvement décoratif ; le robot et la caméra se déplacent normalement.
+- HUD de la salle : texte de 12 px minimum sur fond sombre presque opaque (≥ 4,5:1 quel que soit le
+  décor). Sous 1440 px, les notifications passent en bas de l'écran, au-dessus de la fiche et de l'aide.
 - Thème clair automatique (`prefers-color-scheme`) et styles d'impression sur `/` et `/cv/`.
 
 ## Déploiement
