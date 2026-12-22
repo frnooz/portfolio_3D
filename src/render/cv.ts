@@ -1,5 +1,5 @@
 /**
- * Rendu statique de `/cv/` — même identité que la page 2D (« Peint au sol »).
+ * Rendu statique de `/cv/` — même identité que les pages 2D (« Peint au sol »).
  * Le CV complet, en HTML, généré depuis `src/data/` (rien n'est inventé ici) :
  * lisible, indexable, imprimable. Le PDF n'est proposé que s'il existe (profile.cvPdf).
  */
@@ -53,7 +53,7 @@ export function renderCv(): string {
     done.map((p) =>
       row(
         esc([p.context, p.year].filter(Boolean).join(' · ')),
-        `<p><strong><a href="../#${esc(p.id)}">${esc(p.title)}</a></strong></p><p class="cv-text">${esc(p.tagline)}</p>`,
+        `<p><strong><a href="../projets/#${esc(p.id)}">${esc(p.title)}</a></strong></p><p class="cv-text">${esc(p.tagline)}</p>`,
       ),
     ),
   )}
@@ -65,6 +65,6 @@ export function renderCv(): string {
 </main>
 <footer class="wrap foot">
   <p>© 2026 ${esc(profile.name)}</p>
-  <p><a href="../#contact">Contact</a></p>
+  <p><a href="../a-propos/#contact">Contact</a></p>
 </footer>`);
 }

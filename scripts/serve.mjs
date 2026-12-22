@@ -20,6 +20,9 @@ const TYPES = {
 
 export const BASE = '/portfolio_3d/';
 
+/** Les pages 2D à vérifier (l'accueil est ''). */
+export const PAGES = ['', 'projets/', 'competences/', 'a-propos/', 'cv/'];
+
 export function serve(port = 4321) {
   const root = resolve(import.meta.dirname, '../dist');
   const server = createServer(async (req, res) => {

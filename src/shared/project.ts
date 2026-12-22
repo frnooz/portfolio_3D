@@ -1,6 +1,6 @@
 import type { Project, ProjectStatus } from '../data/types.ts';
 
-/** Statut d'un projet : les mêmes mots partout (page 2D, fiches, panneaux et écrans de la salle). */
+/** Statut d'un projet : les mêmes mots partout (pages 2D, fiches, panneaux et écrans de la salle). */
 export const STATUS: Record<ProjectStatus, string> = {
   online: 'Terminé',
   building: 'En cours',

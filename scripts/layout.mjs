@@ -1,10 +1,12 @@
 // Contrôle de mise en page, pour des bugs qu'axe ne voit pas :
 //  - le nom du hero tient sur 2 lignes au plus (normal, animations réduites, sans JS) ;
-//  - aucune page ne défile en largeur.
+//  - l'accueil tient sur un écran, et ses accès ne se chevauchent pas ;
+//  - aucune page ne défile en largeur ;
+//  - les anciennes adresses (/#projets, /#scanopy…) mènent à la bonne page.
 // Largeurs : 320, 390, 768 et 1440 px. Sort en erreur au premier problème trouvé (après avoir tout listé).
 // Usage : npm run build && node scripts/layout.mjs   (Edge ou Chrome installé requis)
 import { chromium } from 'playwright-core';
-import { launchOptions, serve } from './serve.mjs';
+import { launchOptions, PAGES, serve } from './serve.mjs';
 
 const WIDTHS = [320, 390, 768, 1440];
 const MAX_LINES = 2;
@@ -50,10 +52,31 @@ const overflow = () => {
   return { extra, who };
 };
 
+/** L'accueil : pas de défilement ; étiquettes, nom et bouton entiers à l'écran et séparés. */
+const oneScreen = () => {
+  const out = [];
+  const h = document.documentElement.scrollHeight - innerHeight;
+  if (h > 0) out.push(`l'accueil défile de ${h} px`);
+  // le nom et le bouton sont peints devant l'image, pas derrière
+  for (const sel of ['.hero-name', '.enter .btn']) {
+    const el = document.querySelector(sel);
+    const r = el.getBoundingClientRect();
+    const stack = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const at = stack.findIndex((e) => el.contains(e));
+    if (at < 0 || at > stack.findIndex((e) => e.closest('.scene'))) out.push(`${sel} est derrière l'image`);
+  }
+  const els = [...document.querySelectorAll('.tag, .hero-name, .enter .btn')].map((el) => [el.textContent.trim().slice(0, 20), el.getBoundingClientRect()]);
+  els.forEach(([n, a], i) => {
+    if (a.left < 0 || a.top < 0 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) out.push(`« ${n} » sort de l'écran`);
+    for (const [m, b] of els.slice(i + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`« ${n} » chevauche « ${m} »`);
+  });
+  return out;
+};
+
 async function check(mode, width) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, ...mode.opts });
   const out = [];
-  for (const path of ['', 'cv/']) {
+  for (const path of PAGES) {
     const page = await ctx.newPage();
     await page.goto(url + path, { waitUntil: 'networkidle' });
     if (mode.name === 'normal') await page.waitForTimeout(2200); // séquence d'ouverture terminée
@@ -61,6 +84,7 @@ async function check(mode, width) {
     if (path === '') {
       const { lines, height } = await page.evaluate(nameLines);
       if (!lines || lines > MAX_LINES) problems.push(`le nom occupe ${lines} ligne(s), h1 haut de ${height} px (maximum ${MAX_LINES} lignes)`);
+      problems.push(...(await page.evaluate(oneScreen)));
     }
     const { extra, who } = await page.evaluate(overflow);
     if (extra) problems.push(`la page déborde de ${extra} px en largeur : ${who.join(', ')}`);
@@ -77,6 +101,34 @@ for (const mode of MODES) {
     failures += problems.length;
     console.log(`${problems.length ? '✗' : '✓'} ${label}${problems.map((p) => `\n    ${p}`).join('')}`);
   }
+}
+
+// ── l'accueil à d'autres formats (paysage, tablette, très large) ──
+for (const [width, height] of [[844, 390], [667, 375], [320, 568], [390, 664], [1024, 768], [2560, 1080], [900, 900]]) {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+  await page.goto(url, { waitUntil: 'networkidle' });
+  const problems = await page.evaluate(oneScreen);
+  failures += problems.length;
+  console.log(`${problems.length ? '✗' : '✓'} accueil ${width}×${height}${problems.map((p) => `\n    ${p}`).join('')}`);
+  await page.close();
+}
+
+// ── anciennes adresses ──
+for (const [from, to] of [
+  ['#projets', 'projets/'], ['#scanopy', 'projets/#scanopy'], ['#voiture', 'projets/#voiture'], ['#acces', 'projets/#acces'], ['#competences', 'competences/'],
+  ['#a-propos', 'a-propos/'], ['#contact', 'a-propos/#contact'], ['classique/#scanopy', 'projets/#scanopy'], ['classique/', ''], ['#inconnu', '#inconnu'],
+]) {
+  const page = await browser.newPage();
+  await page.goto(url + from);
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(300);
+  const got = page.url().replace(url, '');
+  // une adresse de projet ouvre sa fiche
+  const sheet = /#(scanopy|voiture)$/.test(to) ? await page.evaluate(() => document.querySelector('.sheet')?.open === true) : true;
+  const ok = got === to && sheet;
+  if (!ok) failures++;
+  console.log(`${ok ? '✓' : '✗'} /${from} → /${got}${sheet ? '' : ' (fiche fermée)'}`);
+  await page.close();
 }
 
 await browser.close();

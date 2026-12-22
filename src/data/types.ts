@@ -48,13 +48,15 @@ export interface Project {
   sections?: ProjectSection[];
   stack: string[];
   links: ProjectLink[];
+  /** Mis en avant en haut de `/projets/`, avec son image (trois au plus, les suivants restent en ligne). */
+  featured?: boolean;
   /**
-   * Projet plus ancien : listé en bas de la page 2D (fiche complète au clic),
+   * Projet plus ancien : listé en bas de `/projets/` (fiche complète au clic),
    * mais sans baie dans la salle 3D.
    */
   archived?: boolean;
   /**
-   * Capture du projet (optionnel), affichée en tête de sa fiche.
+   * Capture du projet (optionnel), affichée en tête de sa fiche et quand il est mis en avant.
    * Chemin relatif au dossier `public/` (ex : `projets/scanopy.webp`), format paysage 4:3.
    * Sans capture, la fiche montre la baie du projet dans la salle 3D (`npm run images`).
    */
@@ -96,7 +98,7 @@ export interface Profile {
   name: string;
   firstName: string;
   role: string;
-  /** Ligne courte sous le nom. */
+  /** Phrase d'accroche (gardée ici, mais plus affichée : l'accueil ne montre que le nom et les accès). */
   headline: string;
   /** Paragraphes « À propos ». */
   about: string[];
